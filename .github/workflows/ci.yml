@@ -2,50 +2,100 @@ name: CI
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop, 'feature/**', 'fix/**' ]
   pull_request:
     branches: [ main, develop ]
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    
+
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20'
+        node-version: '22'
         cache: 'npm'
-    
+
     - name: Install dependencies
-      run: npm install
-    
+      run: npm ci
+
     - name: Run tests
       run: npm run test:ci
-    
+
     - name: Build library
       run: npm run build:lib
+
+    # The demo imports the library from dist, so it is tested after the library build
+    - name: Run demo tests
+      run: npm run test:demo
+
+    - name: Upload library build
+      uses: actions/upload-artifact@v4
+      with:
+        name: library
+        path: dist/ngx-analog-clock
 
   build:
     runs-on: ubuntu-latest
     needs: test
-    
+
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20'
+        node-version: '22'
         cache: 'npm'
-    
+
     - name: Install dependencies
-      run: npm install
-    
+      run: npm ci
+
     - name: Build library first
       run: npm run build:lib
-    
+
     - name: Build demo
       run: npm run build:demo
+
+  # The package supports Angular >=17: install the built library into a fresh app of every
+  # major version and check that it builds and renders on the server (prerender).
+  compatibility:
+    runs-on: ubuntu-latest
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - angular: 17
+            node: '20'
+          - angular: 18
+            node: '20'
+          - angular: 19
+            node: '22'
+          - angular: 20
+            node: '22'
+          - angular: 21
+            node: '22'
+          - angular: latest
+            node: '24'
+
+    name: Angular ${{ matrix.angular }}
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node }}
+
+    - name: Download library build
+      uses: actions/download-artifact@v4
+      with:
+        name: library
+        path: dist/ngx-analog-clock
+
+    - name: Check Angular ${{ matrix.angular }}
+      run: bash scripts/compat-check.sh ${{ matrix.angular }}
