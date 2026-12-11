@@ -4,6 +4,21 @@ export type LabelPosition = 'top' | 'bottom';
 export type TimeFormat = '12h' | '24h';
 export type NumberStyle = 'arabic' | 'roman';
 export type NumberWeight = 'light' | 'normal' | 'bold';
+export type HandStyle =
+	| 'classic'
+	| 'sword'
+	| 'leaf'
+	| 'arrow'
+	| 'pomme'
+	| 'diver'
+	| 'neon'
+	| 'compass'
+	| 'dauphine'
+	| 'capsule'
+	| 'glass'
+	| 'segment'
+	| 'fade'
+	| 'arc';
 
 export interface IndividualHandConfig {
 	/** Show this hand (default: true) */
@@ -12,7 +27,7 @@ export interface IndividualHandConfig {
 	/** Hand length as percentage of radius (0-1, default varies by hand) */
 	length?: number;
 
-	/** Hand width in pixels (default varies by size, min/max enforced) */
+	/** Hand width in pixels (default: hour 6, minute 6, second 4; limits: hour 2-15, minute 1-10, second 1-5) */
 	width?: number;
 }
 
@@ -26,15 +41,22 @@ export interface HandConfig {
 	/** Second hand configuration */
 	second?: IndividualHandConfig;
 
-	/** Enable smooth animation for clock hands (default: false) */
+	/** Enable smooth animation for clock hands (default: true) */
 	smooth?: boolean;
+
+	/**
+	 * Shape of all three hands (default: 'classic').
+	 * 'classic' keeps the original rounded line hands. Other styles draw shaped hands;
+	 * for them `width` scales the shape and `length` sets where the tip ends.
+	 */
+	style?: HandStyle;
 }
 
 export interface DisplayConfig {
 	/** Marker type - lines, numbers, dots, lines-numbers, dots-numbers, none (default: 'lines') */
 	markers?: ClockMarkers;
 
-	/** Show border/glow ring (default: true) */
+	/** Show border/glow ring (default: false) */
 	showBorder?: boolean;
 
 	/** Border width in pixels (min: 1, max: 10, default: responsive based on size) */
@@ -49,16 +71,16 @@ export interface DisplayConfig {
 	/** Number style - arabic (1,2,3) or roman (I,II,III) (default: 'arabic') */
 	numberStyle?: NumberStyle;
 
-	/** Number font size in pixels (min: 8, max: 32, default: responsive 10/14/16) */
+	/** Number font size in pixels (min: 8, max: 32, default: responsive - 12/16/20 for 'numbers', 10/14/16 otherwise) */
 	numberSize?: number;
 
 	/** Number font weight - light (300), normal (400), bold (700) (default: 'normal') */
 	numberWeight?: NumberWeight;
 
-	/** Hour marker width/size in pixels - works for both lines and dots (min: 1, max: 10, default: responsive 2-4) */
+	/** Hour marker width/size in pixels - works for both lines and dots (lines: min 1, max 10, default 3; dots: min 1, max 8, default responsive 2-4) */
 	hourMarkerWidth?: number;
 
-	/** Minute marker width/size in pixels - works for both lines and dots (min: 0 to hide, max: 5, default: 1-1.5) */
+	/** Minute marker width/size in pixels - works for both lines and dots (lines: min 0 to hide, max 5, default 1; dots: min 0.5, max 4, default responsive 1-1.5) */
 	minuteMarkerWidth?: number;
 }
 
@@ -117,6 +139,8 @@ export interface ClockCustomColors {
 	hour?: string;
 	minute?: string;
 	second?: string;
+	/** Lume (luminous inlay) color for the diver hand style */
+	lume?: string;
 	};
 
 	/** Marker colors */

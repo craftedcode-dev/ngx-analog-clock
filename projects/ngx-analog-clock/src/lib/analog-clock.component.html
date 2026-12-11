@@ -42,6 +42,29 @@
 				</radialGradient>
 			}
 		}
+		@if (usesGlowFilters()) {
+			@for (blur of glowBlurs(); track blur.kind) {
+				<filter
+					[attr.id]="glowFilterId + '-' + blur.kind"
+					filterUnits="userSpaceOnUse"
+					[attr.x]="-size"
+					[attr.y]="-size"
+					[attr.width]="size * 2"
+					[attr.height]="size * 2">
+					<feGaussianBlur [attr.stdDeviation]="blur.deviation" />
+				</filter>
+			}
+		}
+		@if (effectiveHandStyle() === 'fade') {
+			<linearGradient [attr.id]="glowFilterId + '-fade-gradient'" x1="0" y1="1" x2="0" y2="0">
+				<stop offset="0" stop-color="#ffffff" stop-opacity="0.05" />
+				<stop offset="0.55" stop-color="#ffffff" stop-opacity="0.55" />
+				<stop offset="1" stop-color="#ffffff" stop-opacity="1" />
+			</linearGradient>
+			<mask [attr.id]="glowFilterId + '-fade'" maskContentUnits="objectBoundingBox">
+				<rect x="0" y="0" width="1" height="1" [attr.fill]="'url(#' + glowFilterId + '-fade-gradient)'" />
+			</mask>
+		}
 	</defs>
 
 	@if (effectiveShowBorder()) {
@@ -69,63 +92,63 @@
 	}
 
 	@if (effectiveMarkers() !== 'none' && (effectiveMarkers() === 'lines' || effectiveMarkers() === 'lines-numbers')) {
-		@for (hour of displayHourMarkers(); track hour) {
+		@for (marker of faceGeometry().hourLines; track $index) {
 		<line
-			[attr.x1]="getMarkerX1(hour, true)"
-			[attr.y1]="getMarkerY1(hour, true)"
-			[attr.x2]="getMarkerX2(hour, true)"
-			[attr.y2]="getMarkerY2(hour, true)"
+			[attr.x1]="marker.x1"
+			[attr.y1]="marker.y1"
+			[attr.x2]="marker.x2"
+			[attr.y2]="marker.y2"
 			[attr.stroke-width]="hourMarkerWidth()"
 			class="hour-marker" />
 		}
 	}
 
 	@if (effectiveMarkers() === 'lines' || effectiveMarkers() === 'lines-numbers') {
-		@for (hour of cardinalMarkers(); track hour) {
+		@for (marker of faceGeometry().cardinalLines; track $index) {
 			<line
-				[attr.x1]="getMarkerX1(hour, true)"
-				[attr.y1]="getMarkerY1(hour, true)"
-				[attr.x2]="getMarkerX2(hour, true)"
-				[attr.y2]="getMarkerY2(hour, true)"
+				[attr.x1]="marker.x1"
+				[attr.y1]="marker.y1"
+				[attr.x2]="marker.x2"
+				[attr.y2]="marker.y2"
 				[attr.stroke-width]="hourMarkerWidth()"
 				class="hour-marker cardinal-marker" />
 		}
 	}
 
 	@if (effectiveMarkers() !== 'none' && (effectiveMarkers() === 'lines' || effectiveMarkers() === 'lines-numbers') && !isSmall()) {
-		@for (minute of minutes(); track minute) {
+		@for (marker of faceGeometry().minuteLines; track $index) {
 			<line
-				[attr.x1]="getMarkerX1(minute, false)"
-				[attr.y1]="getMarkerY1(minute, false)"
-				[attr.x2]="getMarkerX2(minute, false)"
-				[attr.y2]="getMarkerY2(minute, false)"
+				[attr.x1]="marker.x1"
+				[attr.y1]="marker.y1"
+				[attr.x2]="marker.x2"
+				[attr.y2]="marker.y2"
 				[attr.stroke-width]="minuteMarkerWidth()"
 				class="minute-marker" />
 		}
 	}
 
 	@if (effectiveMarkers() === 'dots' || effectiveMarkers() === 'dots-numbers') {
-		@for (hour of displayHourMarkers(); track hour) {
+		@for (dot of faceGeometry().hourDots; track $index) {
 			<circle
-				[attr.cx]="getDotX(hour, true)"
-				[attr.cy]="getDotY(hour, true)"
+				[attr.cx]="dot.x"
+				[attr.cy]="dot.y"
 				[attr.r]="hourDotRadius()"
 				class="hour-dot" />
 		}
 		
-		@for (hour of cardinalMarkers(); track hour) {
+		@for (dot of faceGeometry().cardinalDots; track $index) {
 			<circle
-				[attr.cx]="getDotX(hour === 0 ? 12 : hour, true)"
-				[attr.cy]="getDotY(hour === 0 ? 12 : hour, true)"
+				[attr.cx]="dot.x"
+				[attr.cy]="dot.y"
 				[attr.r]="hourDotRadius() + 1"
 				class="hour-dot cardinal-dot" />
 		}
 		
 		@if (!isSmall()) {
-			@for (minute of minutes(); track minute) {
+			@for (dot of faceGeometry().minuteDots; track $index) {
 				<circle
-					[attr.cx]="getDotX(minute, false)"
-					[attr.cy]="getDotY(minute, false)"
+					[attr.cx]="dot.x"
+					[attr.cy]="dot.y"
 					[attr.r]="minuteDotRadius()"
 					class="minute-dot" />
 			}
@@ -133,46 +156,46 @@
 	}
 
 	@if (effectiveMarkers() === 'numbers') {
-		@for (hour of displayNumbers(); track hour) {
+		@for (number of faceGeometry().numbers; track $index) {
 			<text
-				[attr.x]="getNumberX(hour === 0 ? 12 : hour)"
-				[attr.y]="getNumberY(hour === 0 ? 12 : hour)"
+				[attr.x]="number.x"
+				[attr.y]="number.y"
 				[attr.font-size]="numberFontSize()"
 				[style.font-weight]="numberFontWeight()"
 				class="hour-number"
 				text-anchor="middle"
 				dominant-baseline="middle">
-				{{ getNumberDisplay(hour) }}
+				{{ number.text }}
 			</text>
 		}
 	}
 
 	@if (effectiveMarkers() === 'lines-numbers') {
-		@for (hour of cardinalMarkers(); track hour) {
+		@for (number of faceGeometry().cardinalNumbers; track $index) {
 			<text
-				[attr.x]="getNumberX(hour === 0 ? 12 : hour)"
-				[attr.y]="getNumberY(hour === 0 ? 12 : hour)"
+				[attr.x]="number.x"
+				[attr.y]="number.y"
 				[attr.font-size]="numberFontSize()"
 				[style.font-weight]="numberFontWeight()"
 				class="hour-number cardinal-number"
 				text-anchor="middle"
 				dominant-baseline="middle">
-				{{ getNumberDisplay(hour) }}
+				{{ number.text }}
 			</text>
 		}
 	}
 
 	@if (effectiveMarkers() === 'dots-numbers') {
-		@for (hour of cardinalMarkers(); track hour) {
+		@for (number of faceGeometry().cardinalNumbers; track $index) {
 			<text
-				[attr.x]="getNumberX(hour === 0 ? 12 : hour)"
-				[attr.y]="getNumberY(hour === 0 ? 12 : hour)"
+				[attr.x]="number.x"
+				[attr.y]="number.y"
 				[attr.font-size]="numberFontSize()"
 				[style.font-weight]="numberFontWeight()"
 				class="hour-number cardinal-number"
 				text-anchor="middle"
 				dominant-baseline="middle">
-				{{ getNumberDisplay(hour) }}
+				{{ number.text }}
 			</text>
 		}
 	}
@@ -190,6 +213,7 @@
 		</text>
 	}
 
+	@if (isClassicHands()) {
 	@if (effectiveShowHour()) {
 		<line
 			[attr.x1]="center()"
@@ -231,6 +255,21 @@
 			[attr.stroke-width]="secondHandWidth()"
 			[class.smooth]="effectiveSmoothHands()"
 			class="second-hand-tail" />
+		}
+	}
+	} @else {
+		@for (hand of shapedHands(); track hand.key) {
+			<g [attr.class]="hand.cssClass" [attr.transform]="hand.transform">
+				@for (part of hand.parts; track $index) {
+					<path
+						[attr.d]="part.d"
+						[attr.class]="'hand-' + part.kind"
+						[attr.stroke-width]="part.strokeWidth ?? null"
+						[attr.filter]="part.filter ? 'url(#' + glowFilterId + '-' + part.filter + ')' : null"
+						[attr.mask]="part.fade ? 'url(#' + glowFilterId + '-fade)' : null"
+						fill-rule="evenodd" />
+				}
+			</g>
 		}
 	}
 

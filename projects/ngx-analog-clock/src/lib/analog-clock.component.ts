@@ -1,6 +1,15 @@
-import { Component, Input, OnInit, OnDestroy, OnChanges, SimpleChanges, signal, computed, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ClockTheme, ClockCustomColors, DigitalDisplayConfig, AnalogClockConfig, HandConfig, DisplayConfig, LabelConfig, } from './analog-clock.interface';
+import { Component, Input, OnInit, OnDestroy, OnChanges, SimpleChanges, signal, computed, Output, EventEmitter, ChangeDetectionStrategy, NgZone, inject, PLATFORM_ID, ElementRef } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { ClockTheme, ClockCustomColors, DigitalDisplayConfig, AnalogClockConfig, HandConfig, DisplayConfig, LabelConfig, HandStyle, } from './analog-clock.interface';
+import { ANGLE_DEPENDENT_HAND_STYLES, GLOWING_HAND_STYLES, HandPart, HandPartFilter, ShapedHandStyle, buildMainHand, buildSecondHand, isShapedHandStyle } from './hand-shapes';
+import { subscribeToClockTicker, subscribeToSecondTicker } from './clock-ticker';
+
+interface ShapedHand {
+	key: 'hour' | 'minute' | 'second';
+	cssClass: string;
+	transform: string;
+	parts: HandPart[];
+}
 
 interface Position {
 	x: number;
@@ -12,6 +21,21 @@ interface MarkerCoords {
 	y1: number;
 	x2: number;
 	y2: number;
+}
+
+interface NumberLabel extends Position {
+	text: string;
+}
+
+interface FaceGeometry {
+	hourLines: MarkerCoords[];
+	cardinalLines: MarkerCoords[];
+	minuteLines: MarkerCoords[];
+	hourDots: Position[];
+	cardinalDots: Position[];
+	minuteDots: Position[];
+	numbers: NumberLabel[];
+	cardinalNumbers: NumberLabel[];
 }
 
 @Component({
@@ -35,22 +59,55 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 		};
 	});
 
-	@Input() size: number = 200;
-	@Input() theme: ClockTheme = 'light';
-	@Input() timezone: string = 'local';
-	@Input() time?: Date;
-	@Input() customClass?: string;
+	// Inputs are stored in signals so derived values (marker geometry, styles, hands)
+	// are computed once per change instead of on every animation frame.
+	private readonly sizeInput = signal<number>(200);
+	private readonly themeInput = signal<ClockTheme>('light');
+	private readonly timezoneInput = signal<string>('local');
+	private readonly timeInput = signal<Date | undefined>(undefined);
+	private readonly customClassInput = signal<string | undefined>(undefined);
+	private readonly handsInput = signal<HandConfig>({});
+	private readonly displayInput = signal<DisplayConfig>({});
+	private readonly customColorsInput = signal<ClockCustomColors | undefined>(undefined);
+	private readonly labelInput = signal<LabelConfig | undefined>(undefined);
+	private readonly digitalDisplayInput = signal<DigitalDisplayConfig | undefined>(undefined);
 
-	@Input() hands: HandConfig = {};
-	@Input() display: DisplayConfig = {};
-	@Input() customColors?: ClockCustomColors;
-	@Input() label?: LabelConfig;
-	@Input() digitalDisplay?: DigitalDisplayConfig;
+	@Input() set size(value: number) { this.sizeInput.set(value); }
+	get size(): number { return this.sizeInput(); }
+
+	@Input() set theme(value: ClockTheme) { this.themeInput.set(value); }
+	get theme(): ClockTheme { return this.themeInput(); }
+
+	@Input() set timezone(value: string) { this.timezoneInput.set(value); }
+	get timezone(): string { return this.timezoneInput(); }
+
+	@Input() set time(value: Date | undefined) { this.timeInput.set(value); }
+	get time(): Date | undefined { return this.timeInput(); }
+
+	@Input() set customClass(value: string | undefined) { this.customClassInput.set(value); }
+	get customClass(): string | undefined { return this.customClassInput(); }
+
+	@Input() set hands(value: HandConfig) { this.handsInput.set(value); }
+	get hands(): HandConfig { return this.handsInput(); }
+
+	@Input() set display(value: DisplayConfig) { this.displayInput.set(value); }
+	get display(): DisplayConfig { return this.displayInput(); }
+
+	@Input() set customColors(value: ClockCustomColors | undefined) { this.customColorsInput.set(value); }
+	get customColors(): ClockCustomColors | undefined { return this.customColorsInput(); }
+
+	@Input() set label(value: LabelConfig | undefined) { this.labelInput.set(value); }
+	get label(): LabelConfig | undefined { return this.labelInput(); }
+
+	@Input() set digitalDisplay(value: DigitalDisplayConfig | undefined) { this.digitalDisplayInput.set(value); }
+	get digitalDisplay(): DigitalDisplayConfig | undefined { return this.digitalDisplayInput(); }
 
 	@Input() set config(value: Partial<AnalogClockConfig>) {
 		if (!value) return;
 
 		const prevSmooth = this.hands.smooth;
+		const prevTime = this.time;
+		const prevTimezone = this.timezone;
 
 		if (value.size !== undefined) this.size = value.size;
 		if (value.theme !== undefined) this.theme = value.theme;
@@ -66,6 +123,21 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 
 		this.validateInputs();
 
+		if (!this.initialized) {
+			// Before ngOnInit only store the values; ngOnInit starts the clock.
+			return;
+		}
+
+		if (this.time && !this.isSameTime(prevTime, this.time)) {
+			this.stopAnimation();
+			this.setManualTime(this.time);
+			return;
+		}
+
+		if (this.timezone !== prevTimezone && !this.time) {
+			this.updateTime();
+		}
+
 		if (prevSmooth !== this.hands.smooth && !this.time) {
 			this.restartAnimation();
 		}
@@ -79,8 +151,21 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 	private animationTime = signal(Date.now());
 	private timezoneOffset = signal(0);
 	private lastEmittedHour?: number;
-	private animationFrameId?: number;
-	private timeUpdateInterval?: any;
+	/** Unsubscribes from the shared animation loop while the hands animate */
+	private stopTicker?: () => void;
+	/** Unsubscribes from the shared per-second timer while the clock follows the real time */
+	private stopSecondTicker?: () => void;
+	/** True while smooth hands should move (they only use the animation loop while visible) */
+	private animating = false;
+	/** False while the clock is scrolled out of view or hidden; then it only updates once per second */
+	private visible = true;
+	private visibilityObserver?: IntersectionObserver;
+	private readonly hostElement = inject(ElementRef);
+	private initialized = false;
+	private readonly ngZone = inject(NgZone);
+	/** On the server the clock renders the current time once, without timers or animation */
+	private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+	private timezoneFormatter?: { timezone: string; formatter: Intl.DateTimeFormat };
 
 	private currentTime = computed(() => {
 		const offset = this.timezoneOffset();
@@ -199,6 +284,42 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 	getDotX = (index: number, isHour: boolean) => this.getDotPosition(index, isHour).x;
 	getDotY = (index: number, isHour: boolean) => this.getDotPosition(index, isHour).y;
 
+	private faceGeometryCache?: { key: string; value: FaceGeometry };
+
+	/**
+	 * Positions of all markers and numbers. They only change with size and display options,
+	 * so they are reused between animation frames instead of being recalculated per element.
+	 * The cache key is built from current values on every call, so the result always matches
+	 * what the individual getters would return.
+	 */
+	faceGeometry(): FaceGeometry {
+		const multiplier = this.numberPositionMultiplier();
+		const key = `${this.center()}|${this.radius()}|${multiplier}|${this.effectiveNumberStyle()}|${this.isSmall()}`;
+		const cached = this.faceGeometryCache;
+		if (cached && cached.key === key) return cached.value;
+
+		const hours = this.displayHourMarkers();
+		const cardinals = this.cardinalMarkers();
+		const minutes = this.minutes();
+		const value: FaceGeometry = {
+			hourLines: hours.map(hour => this.getMarkerCoords(hour, true)),
+			cardinalLines: cardinals.map(hour => this.getMarkerCoords(hour, true)),
+			minuteLines: minutes.map(minute => this.getMarkerCoords(minute, false)),
+			hourDots: hours.map(hour => this.getDotPosition(hour, true)),
+			cardinalDots: cardinals.map(hour => this.getDotPosition(hour === 0 ? 12 : hour, true)),
+			minuteDots: minutes.map(minute => this.getDotPosition(minute, false)),
+			numbers: this.displayNumbers().map(hour => this.getNumberLabel(hour)),
+			cardinalNumbers: cardinals.map(hour => this.getNumberLabel(hour))
+		};
+		this.faceGeometryCache = { key, value };
+		return value;
+	}
+
+	private getNumberLabel(hour: number): NumberLabel {
+		const position = hour === 0 ? 12 : hour;
+		return { x: this.getNumberX(position), y: this.getNumberY(position), text: this.getNumberDisplay(hour) };
+	}
+
 
 	getNumberX(hour: number): number {
 		const angle = (hour * 30 - 90) * (Math.PI / 180);
@@ -234,6 +355,18 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 	effectiveShowInnerRing = () => this.display.showInnerRing ?? false;
 	effectiveShowCenterRing = () => this.display.showCenterRing ?? false;
 	effectiveNumberStyle = () => this.display.numberStyle ?? 'arabic';
+	effectiveHandStyle = (): HandStyle => {
+		const style = this.hands.style;
+		if (style === undefined || style === 'classic') return 'classic';
+		if (isShapedHandStyle(style)) return style;
+
+		if (this.warnedHandStyle !== style) {
+			console.warn(`ngx-analog-clock: unknown hands.style "${style}". Using "classic" instead.`);
+			this.warnedHandStyle = style;
+		}
+		return 'classic';
+	};
+	isClassicHands = () => this.effectiveHandStyle() === 'classic';
 	effectiveLabelText = () => this.label?.text;
 	effectiveLabelPosition = () => this.label?.position ?? 'top';
 
@@ -280,6 +413,72 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 		const width = this.hands.second?.width;
 		const defaultWidth = this.getResponsiveSecondWidth();
 		return this.validateHandWidth(width, 1, 5, defaultWidth);
+	}
+
+	private warnedHandStyle?: string;
+	private shapedPartsCache = new Map<string, HandPart[]>();
+
+	private getShapedParts(key: ShapedHand['key'], style: ShapedHandStyle, length: number, width: number, degrees: number): HandPart[] {
+		const withTail = key === 'second' && !this.isSmall();
+		const angle = ANGLE_DEPENDENT_HAND_STYLES.includes(style) ? ((degrees % 360) + 360) % 360 : 0;
+		const cacheKey = `${key}|${style}|${length}|${width}|${withTail}|${angle}`;
+		let parts = this.shapedPartsCache.get(cacheKey);
+
+		if (!parts) {
+			parts = key === 'second'
+				? buildSecondHand(style, length, width, withTail, angle)
+				: buildMainHand(style, length, width, key, angle);
+
+			if (this.shapedPartsCache.size > 30) this.shapedPartsCache.clear();
+			this.shapedPartsCache.set(cacheKey, parts);
+		}
+		return parts;
+	}
+
+	glowFilterId = 'clock-glow-' + Math.random().toString(36).slice(2, 11);
+
+	usesGlowFilters(): boolean {
+		return (GLOWING_HAND_STYLES as readonly HandStyle[]).includes(this.effectiveHandStyle());
+	}
+
+	private readonly glowBlursValue = computed(() => {
+		const size = this.sizeSignal();
+		return [
+			{ kind: 'bloom' as HandPartFilter, deviation: Math.round(Math.max(4, size * 0.04) * 100) / 100 },
+			{ kind: 'glow' as HandPartFilter, deviation: Math.round(Math.max(2, size * 0.014) * 100) / 100 },
+			{ kind: 'halo' as HandPartFilter, deviation: Math.round(Math.max(0.8, size * 0.005) * 100) / 100 }
+		];
+	});
+
+	/** Blur amounts for the glow filters (neon tubes, glowing lume), scaled with the clock size */
+	glowBlurs(): { kind: HandPartFilter; deviation: number }[] {
+		return this.glowBlursValue();
+	}
+
+	/** Hands to draw when hands.style is not 'classic' */
+	shapedHands(): ShapedHand[] {
+		const style = this.effectiveHandStyle();
+		if (style === 'classic') return [];
+
+		const center = this.center();
+		const radius = this.radius();
+		const hands: ShapedHand[] = [];
+
+		const add = (key: ShapedHand['key'], angle: number, length: number, width: number) => {
+			const degrees = Math.round((angle * 180 / Math.PI + 90) * 1000) / 1000;
+			hands.push({
+				key,
+				cssClass: `shaped-hand ${key}-hand hand-style-${style}`,
+				transform: `translate(${center} ${center}) rotate(${degrees})`,
+				parts: this.getShapedParts(key, style, radius * length, width, degrees)
+			});
+		};
+
+		if (this.effectiveShowHour()) add('hour', this.hourAngle(), this.effectiveHourHandLength(), this.hourHandWidth());
+		if (this.effectiveShowMinute()) add('minute', this.minuteAngle(), this.effectiveMinuteHandLength(), this.minuteHandWidth());
+		if (this.effectiveShowSecond()) add('second', this.secondAngle(), this.effectiveSecondHandLength(), this.secondHandWidth());
+
+		return hands;
 	}
 
 	hourMarkerWidth(): number {
@@ -447,6 +646,7 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 		if (this.customColors.hands?.hour) styles['--hour-hand-color'] = this.customColors.hands.hour;
 		if (this.customColors.hands?.minute) styles['--minute-hand-color'] = this.customColors.hands.minute;
 		if (this.customColors.hands?.second) styles['--second-hand-color'] = this.customColors.hands.second;
+		if (this.customColors.hands?.lume) styles['--hand-lume-color'] = this.customColors.hands.lume;
 
 		if (this.customColors.markers?.hour) styles['--hour-marker-color'] = this.customColors.markers.hour;
 		if (this.customColors.markers?.minute) styles['--minute-marker-color'] = this.customColors.markers.minute;
@@ -477,10 +677,21 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 		return this.getGradientType() === 'radial';
 	}
 
-	gradientId = 'clock-bg-gradient-' + Math.random().toString(36).substr(2, 9);
+	gradientId = 'clock-bg-gradient-' + Math.random().toString(36).slice(2, 11);
+
+	private gradientCoordinatesCache?: { angle: number; value: { x1: string, y1: string, x2: string, y2: string } };
 
 	getGradientCoordinates(): { x1: string, y1: string, x2: string, y2: string } {
 		const angle = this.customColors?.backgroundGradient?.angle ?? 135;
+		const cached = this.gradientCoordinatesCache;
+		if (cached && cached.angle === angle) return cached.value;
+
+		const value = this.buildGradientCoordinates(angle);
+		this.gradientCoordinatesCache = { angle, value };
+		return value;
+	}
+
+	private buildGradientCoordinates(angle: number): { x1: string, y1: string, x2: string, y2: string } {
 		const radians = (angle - 90) * (Math.PI / 180);
 
 		const x = Math.cos(radians);
@@ -546,11 +757,11 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 	digitalDate = computed(() => {
 		if (!this.digitalDisplay?.enabled || !this.digitalDisplay?.showDate) return '';
 
+		// currentTime() is already shifted into the configured timezone, so it is formatted as-is
 		const options: Intl.DateTimeFormatOptions = {
 			year: 'numeric',
 			month: 'short',
-			day: 'numeric',
-			timeZone: this.timezone === 'local' ? undefined : this.timezone
+			day: 'numeric'
 		};
 
 		return this.currentTime().toLocaleDateString('en-US', options);
@@ -585,7 +796,9 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 	}
 
 	ngOnInit(): void {
+		this.initialized = true;
 		this.validateInputs();
+		this.observeVisibility();
 
 		if (!this.time) {
 			this.updateTime();
@@ -601,7 +814,7 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 			this.validateInputs();
 		}
 
-		if (changes['timezone']) {
+		if (changes['timezone'] && !this.time) {
 			this.timezoneOffset.set(0);
 			this.updateTime();
 		}
@@ -629,6 +842,48 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 
 	ngOnDestroy(): void {
 		this.stopAnimation();
+		this.visibilityObserver?.disconnect();
+		this.visibilityObserver = undefined;
+	}
+
+	/**
+	 * Smooth hands of a clock that is out of view (scrolled away, hidden tab panel, display: none)
+	 * are not animated; the clock keeps updating once per second so its time and outputs stay current.
+	 */
+	private observeVisibility(): void {
+		if (!this.isBrowser || typeof IntersectionObserver === 'undefined') return;
+
+		this.ngZone.runOutsideAngular(() => {
+			this.visibilityObserver = new IntersectionObserver(entries => {
+				const entry = entries[entries.length - 1];
+				if (entry) this.setVisible(entry.isIntersecting);
+			});
+			this.visibilityObserver.observe(this.hostElement.nativeElement);
+		});
+	}
+
+	private setVisible(visible: boolean): void {
+		if (this.visible === visible) return;
+		this.visible = visible;
+		if (!this.animating) return;
+
+		if (visible) {
+			this.ngZone.run(() => this.animationTime.set(Date.now()));
+			this.subscribeToAnimation();
+		} else {
+			this.stopTicker?.();
+			this.stopTicker = undefined;
+		}
+	}
+
+	private subscribeToAnimation(): void {
+		if (this.stopTicker) return;
+		this.stopTicker = subscribeToClockTicker(this.ngZone, () => this.animationTime.set(Date.now()));
+	}
+
+	private isSameTime(a: Date | undefined, b: Date | undefined): boolean {
+		if (!a || !b) return a === b;
+		return a.getTime() === b.getTime();
 	}
 
 	private validateInputs(): void {
@@ -659,36 +914,38 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 	}
 
 	private startTimeUpdates(): void {
-		this.timeUpdateInterval = setInterval(() => {
+		this.stopSecondTicker?.();
+		this.stopSecondTicker = undefined;
+		if (!this.isBrowser) return;
+
+		// Updates right after every full second, so non-smooth hands move exactly with the real time
+		this.stopSecondTicker = subscribeToSecondTicker(this.ngZone, () => {
 			this.updateTime();
-		}, 1000);
+			if (this.animating && !this.stopTicker) {
+				// Out of view: keep the (unseen) smooth hands and aria label current once per second
+				this.animationTime.set(Date.now());
+			}
+		});
 	}
 
 	private startAnimation(): void {
-		if (!this.effectiveSmoothHands()) {
+		// Never keep two subscriptions, the old one would keep running after destroy
+		this.stopTicker?.();
+		this.stopTicker = undefined;
+		this.animating = false;
+
+		if (!this.isBrowser || !this.effectiveSmoothHands()) {
 			return;
 		}
 
-		let lastFrameTime = 0;
-		const targetInterval = 1000 / 30;
-
-		const animate = (timestamp: number) => {
-			if (timestamp - lastFrameTime >= targetInterval) {
-				this.animationTime.set(Date.now());
-				lastFrameTime = timestamp;
-			}
-			
-			this.animationFrameId = requestAnimationFrame(animate);
-		};
-
-		this.animationFrameId = requestAnimationFrame(animate);
+		this.animating = true;
+		if (this.visible) this.subscribeToAnimation();
 	}
 
 	private restartAnimation(): void {
-		if (this.animationFrameId) {
-			cancelAnimationFrame(this.animationFrameId);
-			this.animationFrameId = undefined;
-		}
+		this.stopTicker?.();
+		this.stopTicker = undefined;
+		this.animating = false;
 
 		if (this.effectiveSmoothHands()) {
 			this.startAnimation();
@@ -698,14 +955,31 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 	}
 
 	private stopAnimation(): void {
-		if (this.animationFrameId) {
-			cancelAnimationFrame(this.animationFrameId);
-			this.animationFrameId = undefined;
+		this.stopTicker?.();
+		this.stopTicker = undefined;
+		this.animating = false;
+		this.stopSecondTicker?.();
+		this.stopSecondTicker = undefined;
+	}
+
+	/** Creating a formatter is expensive, so it is reused while the timezone stays the same */
+	private getTimezoneFormatter(timezone: string): Intl.DateTimeFormat {
+		if (this.timezoneFormatter?.timezone !== timezone) {
+			this.timezoneFormatter = {
+				timezone,
+				formatter: new Intl.DateTimeFormat('en-US', {
+					timeZone: timezone,
+					year: 'numeric',
+					month: '2-digit',
+					day: '2-digit',
+					hour: '2-digit',
+					minute: '2-digit',
+					second: '2-digit',
+					hour12: false
+				})
+			};
 		}
-		if (this.timeUpdateInterval) {
-			clearInterval(this.timeUpdateInterval);
-			this.timeUpdateInterval = undefined;
-		}
+		return this.timezoneFormatter.formatter;
 	}
 
 	private updateTime(): void {
@@ -718,17 +992,8 @@ export class AnalogClockComponent implements OnInit, OnDestroy, OnChanges {
 			try {
 				const localTime = new Date();
 				
-				const formatter = new Intl.DateTimeFormat('en-US', {
-					timeZone: this.timezone,
-					year: 'numeric',
-					month: '2-digit',
-					day: '2-digit',
-					hour: '2-digit',
-					minute: '2-digit',
-					second: '2-digit',
-					hour12: false
-				});
-				
+				const formatter = this.getTimezoneFormatter(this.timezone);
+
 				const parts = formatter.formatToParts(localTime);
 				const getValue = (type: string) => 
 					parts.find(p => p.type === type)?.value || '0';
