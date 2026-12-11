@@ -1,110 +1,108 @@
-<div class="home">
-	<section class="hero">
-		<div class="hero-content">
-			<h1>ngx-analog-clock</h1>
-			<p class="tagline">Customizable analog clocks for Angular • Free, lightweight & easy to use</p>
-			
-			<div class="hero-clock">
-				<ngx-analog-clock [config]="heroClockConfig"></ngx-analog-clock>
-			</div>
+<section class="hero">
+	<div class="container hero-inner">
+		<span class="pill"><span class="pill-dot"></span>New: 14 hand styles &amp; 30 designs</span>
+		<h1>Beautiful analog clocks<br><span class="gradient-text">for Angular.</span></h1>
+		<p class="hero-lead">
+			One component, endless faces. Start from a designer-made look or build your own with themes,
+			gradients, hand styles and timezones.
+		</p>
 
-			<div class="cta-buttons">
-				<a routerLink="/playground" class="btn-primary">
-					🎨 Try the Playground
-				</a>
-				<a routerLink="/showcases" class="btn-secondary">
-					👀 View Showcases
-				</a>
-			</div>
-
-			<div class="install-command">
+		<div class="hero-actions">
+			<a routerLink="/docs" class="btn btn-primary">Get started</a>
+			<a routerLink="/showcases" class="btn">Browse designs</a>
+			<button class="install" (click)="copy(installCode, 'install')" title="Copy">
+				<span class="prompt">$</span>
 				<code>{{ installCode }}</code>
-				<button (click)="copyInstallCommand()" class="copy-btn">
-					{{ copied ? '✓' : '📋' }}
-				</button>
-			</div>
+				<span class="install-copy">{{ copied() === 'install' ? 'Copied' : 'Copy' }}</span>
+			</button>
 		</div>
-	</section>
+	</div>
 
-	<section class="features">
-		<h2>Features</h2>
-		<div class="features-grid">
-			<div class="feature-card">
-				<div class="feature-icon">🎨</div>
-				<h3>Fully Customizable</h3>
-				<p>Colors, gradients, sizes, and styles - make it your own</p>
-			</div>
-
-			<div class="feature-card">
-				<div class="feature-icon">⚡</div>
-				<h3>Lightweight & Fast</h3>
-				<p>Optimized performance with smooth animations</p>
-			</div>
-
-			<div class="feature-card">
-				<div class="feature-icon">🌍</div>
-				<h3>Timezone Support</h3>
-				<p>Display any timezone with IANA timezone strings</p>
-			</div>
-
-			<div class="feature-card">
-				<div class="feature-icon">📱</div>
-				<h3>Responsive</h3>
-				<p>Works perfectly on all screen sizes</p>
-			</div>
-
-			<div class="feature-card">
-				<div class="feature-icon">🎯</div>
-				<h3>TypeScript</h3>
-				<p>Full TypeScript support with type definitions</p>
-			</div>
-
-			<div class="feature-card">
-				<div class="feature-icon">🎨</div>
-				<h3>Gradients</h3>
-				<p>Linear and radial gradients for stunning visuals</p>
-			</div>
-		</div>
-	</section>
-
-	<section class="quick-start">
-		<h2>Quick Start</h2>
-		<div class="requirements">
-			<h3>Requirements</h3>
-			<ul>
-				<li>Angular 17+</li>
-				<li>TypeScript 5.0+</li>
-			</ul>
-		</div>
-		<div class="code-example">
-			<pre><code>{{ usageCode }}</code></pre>
-		</div>
-	</section>
-
-	<section class="examples">
-		<h2>Examples</h2>
-		<div class="examples-grid">
-			<div class="example-card" *ngFor="let clock of exampleClocks">
-				<h3>{{ clock.title }}</h3>
+	<div class="hero-clocks">
+		@for (clock of heroClocks; track $index) {
+			<div class="hero-clock stage">
 				<ngx-analog-clock [config]="clock.config"></ngx-analog-clock>
 			</div>
-		</div>
-		<div class="view-more">
-			<a routerLink="/showcases" class="btn-primary">
-				View All Showcases →
-			</a>
-		</div>
-	</section>
+		}
+	</div>
+</section>
 
-	<section class="footer">
-		<div class="footer-content">
-			<p>
-				Built with ❤️ for the Angular community by 
-				<a href="https://github.com/craftedcode-dev" target="_blank" rel="noopener">craftedcode-dev</a>
-			</p>
-			<p class="license">
-				Released under the <a href="https://github.com/craftedcode-dev/ngx-analog-clock/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
-			</p>
+<section class="section">
+	<div class="container">
+		<span class="eyebrow">Designs</span>
+		<h2 class="section-title">Pick a design. Make it yours.</h2>
+		<p class="section-lead">
+			Add the component and you have a clean light clock. Want more? Pick one of thirty designer-tuned
+			configs, copy it into your app and change size, colors or anything else.
+		</p>
+
+		<div class="chips preset-chips">
+			@for (preset of demoPresets; track preset.name) {
+				<button class="chip" [class.active]="selected() === preset.name" (click)="selected.set(preset.name)">{{ preset.label }}</button>
+			}
 		</div>
-	</section>
-</div>
+
+		<div class="preset-demo">
+			<div class="code">
+				<div class="code-head">
+					<span>my-clock.component.ts</span>
+					<button class="copy" (click)="copy(componentCode(), 'code')">{{ copied() === 'code' ? 'Copied' : 'Copy' }}</button>
+				</div>
+				<pre [innerHTML]="componentCodeHtml()"></pre>
+			</div>
+			<div class="preset-stage stage">
+				@for (clock of selectedClock(); track clock.name) {
+					<ngx-analog-clock [config]="clock.config"></ngx-analog-clock>
+				}
+			</div>
+		</div>
+	</div>
+</section>
+
+<section class="section section-alt">
+	<div class="container">
+		<span class="eyebrow">Hand styles</span>
+		<h2 class="section-title">Fourteen ways to tell time.</h2>
+		<p class="section-lead">Set <code class="inline">hands.style</code> and the hands take a new shape. Colors and widths still apply.</p>
+
+		<div class="styles-grid">
+			@for (style of handStyles; track style.value) {
+				<div class="style-card card">
+					<ngx-analog-clock [config]="style.preview"></ngx-analog-clock>
+					<div class="style-name">{{ style.label }}</div>
+					<code class="style-code">'{{ style.value }}'</code>
+				</div>
+			}
+		</div>
+	</div>
+</section>
+
+<section class="section">
+	<div class="container">
+		<span class="eyebrow">Why this clock</span>
+		<h2 class="section-title">Small API. Lots of range.</h2>
+
+		<div class="features">
+			@for (feature of features; track feature.title; let i = $index) {
+				<div class="feature">
+					<span class="feature-index">0{{ i + 1 }}</span>
+					<h3>{{ feature.title }}</h3>
+					<p>{{ feature.text }}</p>
+				</div>
+			}
+		</div>
+	</div>
+</section>
+
+<section class="section cta">
+	<div class="container cta-inner card">
+		<div>
+			<h2 class="section-title">Make it yours.</h2>
+			<p class="section-lead">Tune every option live in the playground and copy the config when it looks right.</p>
+		</div>
+		<div class="hero-actions">
+			<a routerLink="/playground" class="btn btn-primary">Open playground</a>
+			<a routerLink="/docs" class="btn">Read the docs</a>
+		</div>
+	</div>
+</section>

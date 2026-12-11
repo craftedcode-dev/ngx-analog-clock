@@ -1,23 +1,41 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideZonelessChangeDetection } from '@angular/core';
 import { Home } from './home';
 
 describe('Home', () => {
-  let component: Home;
-  let fixture: ComponentFixture<Home>;
+	beforeEach(() => {
+		TestBed.configureTestingModule({
+			imports: [Home],
+			providers: [provideZonelessChangeDetection(), provideRouter([])]
+		});
+	});
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [Home]
-    })
-    .compileComponents();
+	it('renders the hero clocks, at least 100 px each', () => {
+		const fixture = TestBed.createComponent(Home);
+		fixture.detectChanges();
+		expect(fixture.componentInstance.heroClocks.length).toBe(5);
+		expect(fixture.componentInstance.heroClocks.every(clock => clock.size >= 100)).toBeTrue();
+		expect(fixture.nativeElement.querySelectorAll('ngx-analog-clock').length).toBeGreaterThan(5);
+	});
 
-    fixture = TestBed.createComponent(Home);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-  });
+	it('shows the default clock first, then the code of the selected design', () => {
+		const home = TestBed.createComponent(Home).componentInstance;
+		expect(home.componentCode()).toContain('<ngx-analog-clock />');
+		home.selected.set('swiss');
+		expect(home.componentCode()).toContain('clock: AnalogClockConfig = {');
+	});
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
+	it('recreates the preview clock when the design changes (hands.style must not leak)', () => {
+		const fixture = TestBed.createComponent(Home);
+		const home = fixture.componentInstance;
+		home.selected.set('rings');
+		fixture.detectChanges();
+		const stage = () => fixture.nativeElement.querySelector('.preset-stage') as HTMLElement;
+		expect(stage().querySelector('.hand-style-arc')).toBeTruthy();
+
+		home.selected.set('swiss');
+		fixture.detectChanges();
+		expect(stage().querySelector('.hand-style-arc')).toBeNull();
+	});
 });

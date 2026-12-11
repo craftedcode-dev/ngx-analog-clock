@@ -1,526 +1,291 @@
-<div class="playground">
-	<div class="playground-grid">
+<div class="pg">
+	<!-- ===================== CONTROLS ===================== -->
+	<aside class="pg-controls" aria-label="Clock settings">
+		<nav class="pg-tabs" role="tablist">
+			@for (item of tabs; track item.id) {
+				<button type="button" role="tab" [attr.aria-selected]="tab() === item.id" [class.active]="tab() === item.id" (click)="tab.set(item.id)">{{ item.label }}</button>
+			}
+		</nav>
 
-		<div class="preview-section">
-			<div class="preview-header">
-				<h2>Preview</h2>
+		<div class="pg-panel" [style.--dial]="dial()">
+			@switch (tab()) {
+				@case ('start') {
+					<section class="pg-group">
+						<h3>Blank</h3>
+						<div class="pg-tiles pg-tiles-3">
+							@for (blank of blanks; track blank.label) {
+								<button type="button" class="pg-tile" [class.active]="originName() === blank.label" (click)="load(blank.config, blank.label)">
+									<ngx-analog-clock [config]="blank.preview" />
+									<span>{{ blank.label }}</span>
+								</button>
+							}
+						</div>
+					</section>
+					<section class="pg-group">
+						<h3>Start from a design</h3>
+						<p class="pg-hint">Pick the closest look, then change one thing at a time.</p>
+						<div class="pg-tiles">
+							@for (design of designs; track design.name) {
+								<button type="button" class="pg-tile" [class.active]="originName() === design.label" (click)="load(design.config, design.label)">
+									<ngx-analog-clock [config]="design.preview" />
+									<span>{{ design.label }}</span>
+								</button>
+							}
+						</div>
+					</section>
+				}
+
+				@case ('hands') {
+					<section class="pg-group">
+						<h3>Style</h3>
+						<div class="pg-tiles">
+							@for (tile of styleTiles(); track tile.value) {
+								<button type="button" class="pg-tile" [class.active]="val('hands.style') === tile.value" (click)="setStyle(tile.value)">
+									<ngx-analog-clock [config]="tile.preview" />
+									<span>{{ tile.label }}</span>
+								</button>
+							}
+						</div>
+						<div class="pg-tip">
+							<strong>{{ styleOption().label }}.</strong> {{ styleOption().tip }}
+							<button type="button" class="pg-link" (click)="applySuggestedWidths()">
+								Use suggested widths {{ styleOption().widths.join(' / ') }}
+							</button>
+						</div>
+					</section>
+
+					<section class="pg-group">
+						<pg-switch label="Smooth sweep" [value]="val('hands.smooth')" [isSet]="isSet('hands.smooth')" (valueChange)="set('hands.smooth', $event)" />
+					</section>
+
+					@for (hand of handKeys; track hand) {
+						<section class="pg-group">
+							<div class="pg-group-head">
+								<h3>{{ handTitles[hand] }}</h3>
+								<pg-switch label="Show" [value]="val('hands.' + hand + '.show')" [isSet]="isSet('hands.' + hand + '.show')"
+									(valueChange)="set('hands.' + hand + '.show', $event)" />
+							</div>
+							<pg-slider label="Length" [min]="0.1" [max]="1" [step]="0.01" [disabled]="!val('hands.' + hand + '.show')"
+								[value]="val('hands.' + hand + '.length')" [isSet]="isSet('hands.' + hand + '.length')"
+								(valueChange)="set('hands.' + hand + '.length', $event)" />
+							<pg-slider label="Width" unit=" px" [min]="widthLimits[hand][0]" [max]="widthLimits[hand][1]" [step]="widthLimits[hand][2]"
+								[disabled]="!val('hands.' + hand + '.show')"
+								[value]="val('hands.' + hand + '.width')" [isSet]="isSet('hands.' + hand + '.width')"
+								(valueChange)="set('hands.' + hand + '.width', $event)" />
+						</section>
+					}
+				}
+
+				@case ('dial') {
+					<section class="pg-group">
+						<h3>Markers</h3>
+						<div class="pg-chips">
+							@for (option of markerOptions; track option.value) {
+								<button type="button" class="chip" [class.active]="val('display.markers') === option.value" (click)="setMarkers(option.value)">{{ option.label }}</button>
+							}
+						</div>
+						@if (hasMarkers()) {
+							<pg-slider label="Hour markers" unit=" px" [min]="1" [max]="10" [step]="0.5"
+								[value]="val('display.hourMarkerWidth')" [isSet]="isSet('display.hourMarkerWidth')"
+								(valueChange)="set('display.hourMarkerWidth', $event)" />
+							<pg-slider label="Minute markers" unit=" px" [min]="0" [max]="5" [step]="0.25"
+								[value]="val('display.minuteMarkerWidth')" [isSet]="isSet('display.minuteMarkerWidth')"
+								(valueChange)="set('display.minuteMarkerWidth', $event)" />
+						}
+					</section>
+
+					@if (hasNumerals()) {
+						<section class="pg-group">
+							<h3>Numerals</h3>
+							<pg-segmented label="Style" [options]="[{ value: 'arabic', label: '12 3 6' }, { value: 'roman', label: 'XII III' }]"
+								[value]="val('display.numberStyle')" [isSet]="isSet('display.numberStyle')" (valueChange)="set('display.numberStyle', $event)" />
+							<pg-segmented label="Weight" [options]="[{ value: 'light', label: 'Light' }, { value: 'normal', label: 'Normal' }, { value: 'bold', label: 'Bold' }]"
+								[value]="val('display.numberWeight')" [isSet]="isSet('display.numberWeight')" (valueChange)="set('display.numberWeight', $event)" />
+							<pg-slider label="Size" unit=" px" [min]="8" [max]="32" [step]="1"
+								[value]="val('display.numberSize')" [isSet]="isSet('display.numberSize')"
+								(valueChange)="set('display.numberSize', $event)" />
+							@if (isSet('display.numberSize')) {
+								<button type="button" class="pg-link" (click)="set('display.numberSize', undefined)">Size by clock size (default)</button>
+							}
+						</section>
+					}
+
+					<section class="pg-group">
+						<h3>Rings</h3>
+						<pg-switch label="Border" [value]="val('display.showBorder')" [isSet]="isSet('display.showBorder')" (valueChange)="set('display.showBorder', $event)" />
+						@if (val('display.showBorder')) {
+							<pg-slider label="Border width" unit=" px" [min]="1" [max]="10" [step]="0.5"
+								[value]="val('display.borderWidth')" [isSet]="isSet('display.borderWidth')"
+								(valueChange)="set('display.borderWidth', $event)" />
+						}
+						<pg-switch label="Inner ring" [value]="val('display.showInnerRing')" [isSet]="isSet('display.showInnerRing')" (valueChange)="set('display.showInnerRing', $event)" />
+						<pg-switch label="Center ring" [value]="val('display.showCenterRing')" [isSet]="isSet('display.showCenterRing')" (valueChange)="set('display.showCenterRing', $event)" />
+					</section>
+				}
+
+				@case ('colors') {
+					<section class="pg-group">
+						<h3>Theme</h3>
+						<pg-segmented [options]="[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'custom', label: 'Custom' }]"
+							[value]="val('theme')" [isSet]="isSet('theme')" (valueChange)="set('theme', $event)" />
+						<p class="pg-hint">The theme fills every color you leave empty. Colors below work with any theme.</p>
+					</section>
+
+					<section class="pg-group">
+						<h3>Dial</h3>
+						<pg-segmented [options]="[{ value: 'solid', label: 'Solid' }, { value: 'gradient', label: 'Gradient' }]"
+							[value]="hasGradient() ? 'gradient' : 'solid'" (valueChange)="setBackgroundMode($event)" />
+						@if (hasGradient()) {
+							<pg-segmented label="Type" [options]="[{ value: 'radial', label: 'Radial' }, { value: 'linear', label: 'Linear' }]"
+								[value]="gradient()?.type ?? 'linear'" (valueChange)="setGradient('type', $event)" />
+							<pg-color label="Start" [value]="gradient()?.start" [fallback]="fallback('background')" (valueChange)="setGradient('start', $event)" />
+							<pg-color label="End" [value]="gradient()?.end" [fallback]="fallback('background')" (valueChange)="setGradient('end', $event)" />
+							@if (gradient()?.type !== 'radial') {
+								<pg-slider label="Angle" unit="°" [min]="0" [max]="360" [step]="5"
+									[value]="gradient()?.angle ?? 135" (valueChange)="setGradient('angle', $event)" />
+							}
+						} @else {
+							<pg-color label="Background" [value]="color('background')" [fallback]="fallback('background')" (valueChange)="setColor('background', $event)" />
+						}
+						@if (val('display.showBorder')) {
+							<pg-color label="Border" [value]="color('border')" [fallback]="fallback('border')" (valueChange)="setColor('border', $event)" />
+						}
+						@if (val('display.showInnerRing')) {
+							<pg-color label="Inner ring" [value]="color('innerRing')" [fallback]="fallback('innerRing')" (valueChange)="setColor('innerRing', $event)" />
+						}
+					</section>
+
+					<section class="pg-group">
+						<h3>Hands</h3>
+						<pg-color label="Hour" [value]="color('hands.hour')" [fallback]="fallback('hands.hour')" (valueChange)="setColor('hands.hour', $event)" />
+						<pg-color label="Minute" [value]="color('hands.minute')" [fallback]="fallback('hands.minute')" (valueChange)="setColor('hands.minute', $event)" />
+						<pg-color label="Second" [value]="color('hands.second')" [fallback]="fallback('hands.second')" (valueChange)="setColor('hands.second', $event)" />
+						@if (styleOption().usesLume) {
+							<pg-color label="Lume" [value]="color('hands.lume')" [fallback]="fallback('hands.lume')" (valueChange)="setColor('hands.lume', $event)" />
+						}
+						<pg-color label="Center dot" [value]="color('center.dot')" [fallback]="fallback('center.dot')" (valueChange)="setColor('center.dot', $event)" />
+						@if (val('display.showCenterRing')) {
+							<pg-color label="Center ring" [value]="color('center.ring')" [fallback]="fallback('center.ring')" (valueChange)="setColor('center.ring', $event)" />
+						}
+					</section>
+
+					<section class="pg-group">
+						<h3>Markers &amp; text</h3>
+						@if (hasMarkers()) {
+							<pg-color label="Hour markers" [value]="color('markers.hour')" [fallback]="fallback('markers.hour')" (valueChange)="setColor('markers.hour', $event)" />
+							<pg-color label="Minute markers" [value]="color('markers.minute')" [fallback]="fallback('markers.minute')" (valueChange)="setColor('markers.minute', $event)" />
+						}
+						@if (hasNumerals()) {
+							<pg-color label="Numerals" [value]="color('markers.numbers')" [fallback]="fallback('markers.numbers')" (valueChange)="setColor('markers.numbers', $event)" />
+						}
+						@if (config().label) {
+							<pg-color label="Label" [value]="color('label')" [fallback]="fallback('label')" (valueChange)="setColor('label', $event)" />
+						}
+						@if (config().digitalDisplay) {
+							<pg-color label="Digital time" [value]="color('digital')" [fallback]="fallback('digital')" (valueChange)="setColor('digital', $event)" />
+						}
+						<p class="pg-hint">Any CSS color works in the text field, e.g. rgba(0,0,0,0.25) for quiet minute markers.</p>
+					</section>
+
+					@if (config().customColors) {
+						<button type="button" class="btn btn-sm pg-wide" (click)="clearColors()">Clear all colors</button>
+					}
+				}
+
+				@case ('extras') {
+					<section class="pg-group">
+						<h3>Size</h3>
+						<pg-slider label="Size" unit=" px" [min]="100" [max]="400" [step]="10"
+							[value]="val('size')" [isSet]="isSet('size')" (valueChange)="set('size', $event)" />
+					</section>
+
+					<section class="pg-group">
+						<h3>Timezone</h3>
+						<input class="pg-input" type="text" list="pg-zones" spellcheck="false" placeholder="local"
+							[class.invalid]="timezoneInvalid()" [value]="timezoneText()" (input)="setTimezone($any($event.target).value)" />
+						<datalist id="pg-zones">
+							@for (zone of timezones; track zone) {
+								<option [value]="zone"></option>
+							}
+						</datalist>
+						<p class="pg-hint">{{ timezoneInvalid() ? 'Not a valid IANA timezone yet.' : "IANA name, e.g. Europe/Belgrade. Empty means the visitor's local time." }}</p>
+					</section>
+
+					<section class="pg-group">
+						<h3>Digital readout</h3>
+						<pg-switch label="Digital time" [value]="!!config().digitalDisplay" [isSet]="!!config().digitalDisplay" (valueChange)="setDigital($event)" />
+						@if (config().digitalDisplay) {
+							<pg-segmented label="Format" [options]="[{ value: '24h', label: '24h' }, { value: '12h', label: '12h' }]"
+								[value]="val('digitalDisplay.format')" [isSet]="isSet('digitalDisplay.format')" (valueChange)="set('digitalDisplay.format', $event)" />
+							<pg-switch label="Seconds" [value]="val('digitalDisplay.showSeconds')" [isSet]="isSet('digitalDisplay.showSeconds')" (valueChange)="set('digitalDisplay.showSeconds', $event)" />
+							<pg-switch label="Date" [value]="val('digitalDisplay.showDate')" [isSet]="isSet('digitalDisplay.showDate')" (valueChange)="set('digitalDisplay.showDate', $event)" />
+						}
+					</section>
+
+					<section class="pg-group">
+						<h3>Label</h3>
+						<input class="pg-input" type="text" placeholder="e.g. Belgrade" [value]="config().label?.text ?? ''" (input)="setLabel($any($event.target).value)" />
+						@if (config().label) {
+							<pg-segmented label="Position" [options]="[{ value: 'top', label: 'Top' }, { value: 'bottom', label: 'Bottom' }]"
+								[value]="val('label.position')" [isSet]="isSet('label.position')" (valueChange)="set('label.position', $event)" />
+						}
+					</section>
+				}
+			}
+		</div>
+	</aside>
+
+	<!-- ===================== STAGE ===================== -->
+	<section class="pg-stage" aria-label="Preview">
+		<div class="pg-toolbar">
+			<div class="pg-toolbar-group">
+				<button type="button" class="pg-icon" (click)="undo()" [disabled]="!canUndo()" title="Undo (⌘Z)" aria-label="Undo">
+					<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+				</button>
+				<button type="button" class="pg-icon" (click)="redo()" [disabled]="!canRedo()" title="Redo (⇧⌘Z)" aria-label="Redo">
+					<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+				</button>
+				<button type="button" class="pg-text-btn" (click)="reset()" [title]="'Back to ' + originName()">Reset</button>
+				<span class="pg-origin">from <strong>{{ originName() }}</strong></span>
 			</div>
-			<div class="preview-container">
-				@for (dummy of [configKey]; track dummy) {
-					<ngx-analog-clock [config]="config"></ngx-analog-clock>
+			<div class="pg-toolbar-group">
+				<button type="button" class="pg-text-btn" [class.active]="posed()" (click)="posed.set(!posed())" title="Freeze the hands at 10:10:30">10:10</button>
+				<pg-segmented [options]="stageOptions" [value]="stage()" (valueChange)="stage.set($any($event))" />
+			</div>
+		</div>
+
+		<div class="pg-canvas" [class]="'pg-canvas pg-canvas-' + stage()">
+			<!-- [config] merges hands/display and keeps label/digitalDisplay once set, so recreate the clock on every change -->
+			@for (config of [preview()]; track config) {
+				<ngx-analog-clock [config]="config" />
+			}
+			<div class="pg-small">
+				@for (small of smallPreviews(); track small.config) {
+					<div class="pg-small-item">
+						<ngx-analog-clock [config]="small.config" />
+						<span>{{ small.size }} px{{ small.size === 100 ? ' (min)' : '' }}</span>
+					</div>
 				}
 			</div>
 		</div>
+	</section>
 
-		<div class="config-section">
-			<div class="config-header">
-				<h2>Configuration</h2>
-				<div class="config-actions">
-					<button class="btn-primary show" (click)="openModal()">Show Config</button>
-					<button class="btn-primary" (click)="resetToDefaults()">Reset</button>
-				</div>
-			</div>
-			
-			<div class="config-form">
-				<div class="form-group">
-					<h3>Basic Settings</h3>
-					<label>
-						<span>Size (px)</span>
-						<input 
-							type="range" 
-							min="100" 
-							[max]="maxSize" 
-							[(ngModel)]="size"
-							(input)="onRangeInput($event)"
-							(ngModelChange)="updateConfig()">
-						<span class="value">{{size}}</span>
-					</label>
-
-					<label>
-						<span>Theme</span>
-						<select 
-							[(ngModel)]="theme"
-							(ngModelChange)="onThemeChange()">
-							<option value="light">Light</option>
-							<option value="dark">Dark</option>
-							<option value="custom">Custom</option>
-						</select>
-					</label>
-
-					<label>
-						<span>Timezone</span>
-						<input 
-							type="text" 
-							[ngModel]="timezone"
-							(ngModelChange)="onTimezoneChange($event)"
-							placeholder="e.g. America/New_York, Europe/London, Asia/Tokyo">
-					</label>
-
-					<div class="info-box" *ngIf="theme !== 'custom'">
-						<span class="info-icon">💡</span>
-						<span class="info-text">
-							<strong>Tip:</strong> Switch to <strong>Custom</strong> theme for unlimited color customization and gradient backgrounds!
-						</span>
-					</div>
-				</div>
-
-				<div class="form-group">
-					<h3>Hands</h3>
-					<h4>Hour Hand</h4>
-					<label>
-						<span>Show Hand</span>
-						<input 
-							type="checkbox" 
-							[(ngModel)]="hourShow"
-							(ngModelChange)="updateConfig()">
-					</label>
-
-					<label>
-						<span>Length</span>
-						<input 
-							type="range" 
-							min="0.1" 
-							max="1.0" 
-							step="0.05" 
-							[(ngModel)]="hourLength"
-							(input)="onRangeInput($event)"
-							(ngModelChange)="updateConfig()">
-						<span class="value">{{formatLength(hourLength)}}</span>
-					</label>
-
-					<label>
-						<span>Width (px)</span>
-						<input 
-							type="range" 
-							min="1" 
-							max="15" 
-							[(ngModel)]="hourWidth"
-							(input)="onRangeInput($event)"
-							(ngModelChange)="updateConfig()">
-						<span class="value">{{hourWidth}}</span>
-					</label>
-
-					<h4 style="margin-top: 36px;">Minute Hand</h4>
-					<label>
-						<span>Show Hand</span>
-						<input 
-							type="checkbox" 
-							[(ngModel)]="minuteShow"
-							(ngModelChange)="updateConfig()">
-					</label>
-
-					<label>
-						<span>Length</span>
-						<input 
-							type="range" 
-							min="0.1" 
-							max="1.0" 
-							step="0.05" 
-							[(ngModel)]="minuteLength"
-							(input)="onRangeInput($event)"
-							(ngModelChange)="updateConfig()">
-						<span class="value">{{formatLength(minuteLength)}}</span>
-					</label>
-
-					<label>
-						<span>Width (px)</span>
-						<input 
-							type="range" 
-							min="1" 
-							max="15" 
-							[(ngModel)]="minuteWidth"
-							(input)="onRangeInput($event)"
-							(ngModelChange)="updateConfig()">
-						<span class="value">{{minuteWidth}}</span>
-					</label>
-
-					<h4 style="margin-top: 36px;">Second Hand</h4>
-					<label>
-						<span>Show Hand</span>
-						<input 
-							type="checkbox" 
-							[(ngModel)]="secondShow"
-							(ngModelChange)="updateConfig()">
-					</label>
-
-					<label>
-						<span>Smooth Animation</span>
-						<input 
-							type="checkbox" 
-							[(ngModel)]="smooth"
-							(ngModelChange)="updateConfig()">
-					</label>
-
-					<label>
-						<span>Length</span>
-						<input 
-							type="range" 
-							min="0.1" 
-							max="1.0" 
-							step="0.05" 
-							[(ngModel)]="secondLength"
-							(input)="onRangeInput($event)"
-							(ngModelChange)="updateConfig()">
-						<span class="value">{{formatLength(secondLength)}}</span>
-					</label>
-
-					<label>
-						<span>Width (px)</span>
-						<input 
-							type="range" 
-							min="1" 
-							max="15" 
-							[(ngModel)]="secondWidth"
-							(input)="onRangeInput($event)"
-							(ngModelChange)="updateConfig()">
-						<span class="value">{{secondWidth}}</span>
-					</label>
-				</div>
-
-				<div class="form-group">
-					<h3>Display</h3>
-					
-					<label>
-						<span>Markers</span>
-						<select 
-							[(ngModel)]="markers"
-							(ngModelChange)="updateConfig()">
-							<option value="lines">Lines</option>
-							<option value="numbers">Numbers</option>
-							<option value="dots">Dots</option>
-							<option value="lines-numbers">Lines + Numbers</option>
-							<option value="dots-numbers">Dots + Numbers</option>
-							<option value="none">None</option>
-						</select>
-					</label>
-
-					<label *ngIf="markers === 'numbers' || markers === 'lines-numbers' || markers === 'dots-numbers'">
-						<span>Number Style</span>
-						<select 
-							[(ngModel)]="numberStyle"
-							(ngModelChange)="updateConfig()">
-							<option value="arabic">Arabic (1-12)</option>
-							<option value="roman">Roman (I-XII)</option>
-						</select>
-					</label>
-
-					<label *ngIf="markers === 'lines' || markers === 'lines-numbers' || markers === 'dots' || markers === 'dots-numbers'">
-						<span>Hour Marker Size</span>
-						<input 
-							type="range" 
-							min="1" 
-							max="10" 
-							[(ngModel)]="hourMarkerWidth"
-							(input)="onRangeInput($event)"
-							(ngModelChange)="updateConfig()">
-						<span class="value">{{hourMarkerWidth}}</span>
-					</label>
-
-					<label *ngIf="markers === 'lines' || markers === 'lines-numbers' || markers === 'dots' || markers === 'dots-numbers'">
-						<span>Minute Marker Size</span>
-						<input 
-							type="range" 
-							min="0" 
-							max="5" 
-							step="0.5"
-							[(ngModel)]="minuteMarkerWidth"
-							(input)="onRangeInput($event)"
-							(ngModelChange)="updateConfig()">
-						<span class="value">{{minuteMarkerWidth}}</span>
-					</label>
-
-					<label *ngIf="markers === 'numbers' || markers === 'lines-numbers' || markers === 'dots-numbers'">
-						<span>Number Size</span>
-						<input 
-							type="range" 
-							min="10" 
-							max="24" 
-							[(ngModel)]="numberSize"
-							(input)="onRangeInput($event)"
-							(ngModelChange)="updateConfig()">
-						<span class="value">{{numberSize}}</span>
-					</label>
-
-					<label *ngIf="markers === 'numbers' || markers === 'lines-numbers' || markers === 'dots-numbers'">
-						<span>Number Weight</span>
-						<select 
-							[(ngModel)]="numberWeight"
-							(ngModelChange)="updateConfig()">
-							<option value="light">Light</option>
-							<option value="normal">Normal</option>
-							<option value="bold">Bold</option>
-						</select>
-					</label>
-
-					<label>
-						<span>Show Border</span>
-						<input 
-							type="checkbox" 
-							[(ngModel)]="showBorder"
-							(ngModelChange)="updateConfig()">
-					</label>
-
-					<label *ngIf="showBorder && theme === 'custom'">
-						<span>Border Width</span>
-						<input 
-							type="range" 
-							min="1" 
-							max="20" 
-							[(ngModel)]="borderWidth"
-							(input)="onRangeInput($event)"
-							(ngModelChange)="updateConfig()">
-						<span class="value">{{borderWidth}}</span>
-					</label>
-
-					<label>
-						<span>Show Inner Ring</span>
-						<input 
-							type="checkbox" 
-							[(ngModel)]="showInnerRing"
-							(ngModelChange)="updateConfig()">
-					</label>
-
-					<label>
-						<span>Show Center Ring</span>
-						<input 
-							type="checkbox" 
-							[(ngModel)]="showCenterRing"
-							(ngModelChange)="updateConfig()">
-					</label>
-				</div>
-
-				<div class="form-group">
-					<h3>Digital Display</h3>
-
-					<label>
-						<span>Show Digital Display</span>
-						<input 
-							type="checkbox" 
-							[(ngModel)]="showDigitalDisplay"
-							(ngModelChange)="updateConfig()">
-					</label>
-
-					<label *ngIf="showDigitalDisplay">
-						<span>Format</span>
-						<select 
-							[(ngModel)]="digitalFormat"
-							(ngModelChange)="updateConfig()">
-							<option value="12h">12 Hour</option>
-							<option value="24h">24 Hour</option>
-						</select>
-					</label>
-
-					<label *ngIf="showDigitalDisplay">
-						<span>Show Seconds</span>
-						<input 
-							type="checkbox" 
-							[(ngModel)]="digitalShowSeconds"
-							(ngModelChange)="updateConfig()">
-					</label>
-
-					<label *ngIf="showDigitalDisplay">
-						<span>Show Date</span>
-						<input 
-							type="checkbox" 
-							[(ngModel)]="digitalShowDate"
-							(ngModelChange)="updateConfig()">
-					</label>
-
-					<label *ngIf="showDigitalDisplay && theme === 'custom'">
-						<span>Digital Color</span>
-						<input 
-							type="color" 
-							[(ngModel)]="digitalColor"
-							(ngModelChange)="updateConfig()">
-					</label>
-				</div>
-
-				<div class="form-group">
-					<h3>Label</h3>
-					
-					<label>
-						<span>Text</span>
-						<input 
-							type="text" 
-							[(ngModel)]="labelText"
-							(ngModelChange)="updateConfig()"
-							placeholder="Enter label text">
-					</label>
-
-					<label *ngIf="hasLabel">
-						<span>Position</span>
-						<select 
-							[(ngModel)]="labelPosition"
-							(ngModelChange)="updateConfig()">
-							<option value="top">Top</option>
-							<option value="bottom">Bottom</option>
-						</select>
-					</label>
-				</div>
-
-				<div class="form-group" *ngIf="theme === 'custom'">
-					<h3>Custom Colors</h3>
-
-					<label style="margin-bottom: 12px;">
-						<span>Use Custom Colors</span>
-						<input 
-							type="checkbox" 
-							[(ngModel)]="useCustomColors"
-							(ngModelChange)="onUseCustomColorsChange()">
-					</label>
-
-					<div class="custom-colors-section" *ngIf="useCustomColors">
-						<h4>Hands</h4>
-						<label>
-							<span>Hour Hand</span>
-							<input 
-								type="color" 
-								[(ngModel)]="customHourHand"
-								(ngModelChange)="updateConfig()">
-						</label>
-
-						<label>
-							<span>Minute Hand</span>
-							<input 
-								type="color" 
-								[(ngModel)]="customMinuteHand"
-								(ngModelChange)="updateConfig()">
-						</label>
-
-						<label>
-							<span>Second Hand</span>
-							<input 
-								type="color" 
-								[(ngModel)]="customSecondHand"
-								(ngModelChange)="updateConfig()">
-						</label>
-
-						<h4>Markers</h4>
-						<label>
-							<span>Hour Markers</span>
-							<input 
-								type="color" 
-								[(ngModel)]="customHourMarker"
-								(ngModelChange)="updateConfig()">
-						</label>
-
-						<label>
-							<span>Minute Markers</span>
-							<input 
-								type="color" 
-								[(ngModel)]="customMinuteMarker"
-								(ngModelChange)="updateConfig()">
-						</label>
-
-						<h4>Center</h4>
-						<label>
-							<span>Center Dot</span>
-							<input 
-								type="color" 
-								[(ngModel)]="customCenterDot"
-								(ngModelChange)="updateConfig()">
-						</label>
-
-						<label>
-							<span>Center Ring</span>
-							<input 
-								type="color" 
-								[(ngModel)]="customCenterRing"
-								(ngModelChange)="updateConfig()">
-						</label>
-
-						<h4 style="margin: 24px 0px;">Background & Border</h4>
-						<label>
-							<span>Use Gradient</span>
-							<input 
-								type="checkbox" 
-								[(ngModel)]="useGradient"
-								(ngModelChange)="updateConfig()">
-						</label>
-
-						<div *ngIf="!useGradient">
-							<label style="margin-bottom: 12px;">
-								<span>Background</span>
-								<input 
-									type="color" 
-									[(ngModel)]="customBackground"
-									(ngModelChange)="updateConfig()">
-							</label>
-						</div>
-
-						<div *ngIf="useGradient">
-							<label>
-								<span>Gradient Type</span>
-								<select 
-									[(ngModel)]="gradientType"
-									(ngModelChange)="updateConfig()">
-									<option value="linear">Linear</option>
-									<option value="radial">Radial</option>
-								</select>
-							</label>
-
-							<label>
-								<span>Start Color</span>
-								<input 
-									type="color" 
-									[(ngModel)]="gradientStart"
-									(ngModelChange)="updateConfig()">
-							</label>
-
-							<label style="margin-bottom: 12px;">
-								<span>End Color</span>
-								<input 
-									type="color" 
-									[(ngModel)]="gradientEnd"
-									(ngModelChange)="updateConfig()">
-							</label>
-
-							<label *ngIf="gradientType === 'linear'" style="margin-bottom: 12px;">
-								<span>Angle (deg)</span>
-								<input 
-									type="range" 
-									min="0" 
-									max="360" 
-									[(ngModel)]="gradientAngle"
-									(input)="onRangeInput($event)"
-									(ngModelChange)="updateConfig()">
-								<span class="value">{{gradientAngle}}°</span>
-							</label>
-						</div>
-
-						<label>
-							<span>Border</span>
-							<input 
-								type="color" 
-								[(ngModel)]="customBorder"
-								(ngModelChange)="updateConfig()">
-						</label>
-
-						<label>
-							<span>Inner Ring</span>
-							<input 
-								type="color" 
-								[(ngModel)]="customInnerRing"
-								(ngModelChange)="updateConfig()">
-						</label>
-
-						<label *ngIf="hasLabel">
-							<span>Label Color</span>
-							<input 
-								type="color" 
-								[(ngModel)]="customLabel"
-								(ngModelChange)="updateConfig()">
-						</label>
-					</div>
-				</div>
-			</div>
+	<!-- ===================== OUTPUT ===================== -->
+	<aside class="pg-output" aria-label="Code">
+		<div class="pg-output-head">
+			<pg-segmented [options]="codeOptions" [value]="codeTab()" (valueChange)="codeTab.set($any($event))" />
+			<button type="button" class="btn btn-sm" (click)="share()">{{ shareCopied() ? 'Link copied' : 'Share link' }}</button>
 		</div>
-	</div>
-</div>
+		<app-code [title]="codeTab() === 'config' ? 'clock.component.ts' : 'clock.component.ts (standalone)'" [code]="code()" />
+		<p class="pg-hint">Only the options you changed are in the code. Everything else uses the library defaults.</p>
 
-<app-config-modal
-	[show]="showConfigModal"
-	[title]="selectedClockName"
-	[code]="formattedConfig"
-	(close)="closeModal()">
-</app-config-modal>
+		<div class="pg-check">
+			<h3>Design check</h3>
+			@for (note of notes(); track note.text) {
+				<p class="pg-note" [class.warn]="note.level === 'warn'">{{ note.text }}</p>
+			} @empty {
+				<p class="pg-note ok">Looks balanced. Nothing to fix.</p>
+			}
+		</div>
+	</aside>
+</div>

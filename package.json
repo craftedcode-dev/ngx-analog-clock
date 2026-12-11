@@ -8,8 +8,10 @@
     "watch": "ng build ngx-analog-clock --watch --configuration development",
     "test": "ng test",
     "test:ci": "ng test ngx-analog-clock --no-watch --code-coverage --browsers=ChromeHeadless",
+    "test:demo": "ng test demo --no-watch --browsers=ChromeHeadless",
     "build:lib": "ng build ngx-analog-clock",
     "build:demo": "ng build demo",
+    "docs:llms": "node scripts/generate-llms-txt.mjs",
     "deploy": "ng build demo --configuration production --base-href /ngx-analog-clock/ && npx angular-cli-ghpages --dir=dist/demo/browser",
     "deploy:demo": "ng build demo --configuration production --base-href=/ngx-analog-clock/ && npx angular-cli-ghpages --dir=dist/demo/browser --no-silent"
   },

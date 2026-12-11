@@ -1,492 +1,231 @@
-<div class="docs-container">
-  <aside class="sidebar">
-    <nav>
-      <div class="nav-section">
-        <h3>Getting Started</h3>
-        <a (click)="scrollToSection('installation')" [class.active]="activeSection === 'installation'">Installation</a>
-        <a (click)="scrollToSection('quick-start')" [class.active]="activeSection === 'quick-start'">Quick Start</a>
-        <a (click)="scrollToSection('basic-usage')" [class.active]="activeSection === 'basic-usage'">Basic Usage</a>
-      </div>
+<div class="container docs">
+	<aside class="sidebar">
+		@for (group of nav; track group.group) {
+			<div class="nav-group">
+				<div class="nav-title">{{ group.group }}</div>
+				@for (item of group.items; track item.id) {
+					<button type="button" class="nav-item" [class.active]="active() === item.id" (click)="scrollTo(item.id)">{{ item.label }}</button>
+				}
+			</div>
+		}
+	</aside>
 
-      <div class="nav-section">
-        <h3>API Reference</h3>
-        <a (click)="scrollToSection('api-overview')" [class.active]="activeSection === 'api-overview'">Overview</a>
-        <a (click)="scrollToSection('api-basic')" [class.active]="activeSection === 'api-basic'">Basic Properties</a>
-        <a (click)="scrollToSection('api-hands')" [class.active]="activeSection === 'api-hands'">Hands</a>
-        <a (click)="scrollToSection('api-display')" [class.active]="activeSection === 'api-display'">Display</a>
-        <a (click)="scrollToSection('api-colors')" [class.active]="activeSection === 'api-colors'">Custom Colors</a>
-        <a (click)="scrollToSection('api-digital')" [class.active]="activeSection === 'api-digital'">Digital Display</a>
-        <a (click)="scrollToSection('api-label')" [class.active]="activeSection === 'api-label'">Label</a>
-      </div>
+	<article class="content">
+		<header class="intro">
+			<span class="eyebrow">Documentation</span>
+			<h1>ngx-analog-clock</h1>
+			<p class="lead">
+				An analog clock component for Angular 17+. Drop it in with no config, copy one of 30 ready-made designs,
+				or design your own. Standalone, signal-based, SSR-safe.
+			</p>
+		</header>
 
-      <div class="nav-section">
-        <h3>Features</h3>
-        <a (click)="scrollToSection('feature-themes')" [class.active]="activeSection === 'feature-themes'">Themes</a>
-        <a (click)="scrollToSection('feature-timezone')" [class.active]="activeSection === 'feature-timezone'">Timezones</a>
-        <a (click)="scrollToSection('feature-custom-time')" [class.active]="activeSection === 'feature-custom-time'">Custom Time</a>
-        <a (click)="scrollToSection('feature-colors')" [class.active]="activeSection === 'feature-colors'">Custom Colors</a>
-        <a (click)="scrollToSection('feature-gradients')" [class.active]="activeSection === 'feature-gradients'">Gradients</a>
-      </div>
+		<!-- ===================== GETTING STARTED ===================== -->
+		<section id="install">
+			<h2>Installation</h2>
+			<app-code title="terminal" [code]="code.install" />
+			<p class="note">Requires Angular 17 or newer. No other dependencies.</p>
+		</section>
 
-      <div class="nav-section">
-        <h3>Advanced</h3>
-        <a (click)="scrollToSection('typescript')" [class.active]="activeSection === 'typescript'">TypeScript</a>
-        <a (click)="scrollToSection('performance')" [class.active]="activeSection === 'performance'">Performance</a>
-      </div>
-    </nav>
-  </aside>
+		<section id="first-clock">
+			<h2>Your first clock</h2>
+			<p>Import the standalone component and add the tag. With no options you get a 200&nbsp;px light clock with smooth hands.</p>
+			<div class="split">
+				<app-code title="app.component.ts" [code]="code.first" />
+				<div class="preview"><ngx-analog-clock [config]="{ size: 170 }" /></div>
+			</div>
+		</section>
 
-  <!-- Main Content -->
-  <main class="main-content">
-    
-    <!-- Getting Started -->
-    <section id="installation" class="content-section">
-      <h1>Getting Started</h1>
-      
-      <h2>Installation</h2>
-      <p>Install ngx-analog-clock using npm:</p>
-      <div class="code-block">
-        <pre><code>npm install @craftedcode-dev/ngx-analog-clock</code></pre>
-      </div>
-    </section>
+		<section id="configure">
+			<h2>Configure</h2>
+			<p>Pass one <code class="inline">AnalogClockConfig</code> object to <code class="inline">[config]</code>. Every option is optional.</p>
+			<div class="split">
+				<app-code title="clock.component.ts" [code]="code.configure" />
+				<div class="preview dark">
+					<ngx-analog-clock [config]="{ size: 170, theme: 'dark', hands: { style: 'capsule' }, display: { markers: 'dots' }, digitalDisplay: { enabled: true, format: '24h' } }" />
+				</div>
+			</div>
+			<p>Each top-level option is also its own input, handy for one-off values:</p>
+			<app-code title="template" [code]="code.inputs" />
+		</section>
 
-    <section id="quick-start" class="content-section">
-      <h2>Quick Start</h2>
-      <p>Import the component in your standalone component or module:</p>
-      <div class="code-block">
-        <pre><code>import {{ '{' }} NgxAnalogClockComponent {{ '}' }} from 'ngx-analog-clock';
+		<section id="designs">
+			<h2>Ready-made designs</h2>
+			<p>
+				Thirty designer-tuned configs to start from. They are not part of the package: copy the config
+				into your code, so it stays yours and never changes under you on an update.
+			</p>
+			<app-code title="clock.component.ts" [code]="code.designs" />
+			<p class="note">Click a design to copy its config.</p>
+			<div class="preset-grid">
+				@for (design of designs; track design.name) {
+					<button type="button" class="preset" (click)="copyDesign(design.name)">
+						<ngx-analog-clock [config]="design.config" />
+						<code>{{ copiedDesign() === design.name ? 'Copied!' : design.name }}</code>
+					</button>
+				}
+			</div>
+		</section>
 
-@Component({{'{' }}
-  selector: 'app-root',
-  standalone: true,
-  imports: [NgxAnalogClockComponent],
-  template: '&lt;ngx-analog-clock&gt;&lt;/ngx-analog-clock&gt;'
-{{ '}' }})
-export class AppComponent {{ '{' }}{{ '}' }}</code></pre>
-      </div>
-      <p>That's it! You now have a working analog clock.</p>
-      <div class="live-example">
-        <ngx-analog-clock [config]="basicConfig"></ngx-analog-clock>
-      </div>
-    </section>
+		<!-- ===================== DESIGN ===================== -->
+		<section id="hand-styles">
+			<h2>Hand styles</h2>
+			<p>
+				<code class="inline">hands.style</code> sets the shape of all three hands. Colors, lengths and widths still apply;
+				the suggested widths are a good starting point.
+			</p>
+			<div class="styles">
+				@for (style of handStyles; track style.value) {
+					<div class="style-row">
+						<div class="style-clock"><ngx-analog-clock [config]="style.preview" /></div>
+						<div class="style-text">
+							<h3>{{ style.label }} <code>'{{ style.value }}'</code></h3>
+							<p>{{ style.description }}</p>
+							<p class="tip">{{ style.tip }}</p>
+							<p class="widths">Suggested widths: hour {{ style.widths[0] }}, minute {{ style.widths[1] }}, second {{ style.widths[2] }}</p>
+						</div>
+					</div>
+				}
+			</div>
+		</section>
 
-    <section id="basic-usage" class="content-section">
-      <h2>Basic Usage</h2>
-      <p>Customize your clock using the <code>[config]</code> input:</p>
-      <div class="code-block">
-        <pre><code>&lt;ngx-analog-clock [config]="clockConfig"&gt;&lt;/ngx-analog-clock&gt;
+		<section id="design-guide">
+			<h2>Design guide</h2>
+			<p>Rules that make a clock look designed rather than assembled. They apply to people and AI assistants alike.</p>
+			<ol class="guide">
+				@for (rule of guide; track rule.title) {
+					<li><strong>{{ rule.title }}.</strong> {{ rule.text }}</li>
+				}
+			</ol>
+		</section>
 
-export class MyComponent {{'{' }}
-  clockConfig: AnalogClockConfig = {{'{' }}
-    size: 300,
-    theme: 'dark'
-  {{ '}' }};
-{{ '}' }}</code></pre>
-      </div>
-    </section>
+		<section id="recipe">
+			<h2>Recipe: from scratch</h2>
+			<p>The guide applied step by step. The comments are the decisions; the config follows from them.</p>
+			<div class="split">
+				<app-code title="midnight-gold.ts" [code]="code.recipe" />
+				<div class="preview dark">
+					<ngx-analog-clock [config]="{ size: 170, theme: 'custom', hands: { style: 'leaf', hour: { length: 0.52, width: 7 }, minute: { length: 0.78, width: 6 }, second: { length: 0.86, width: 1.5 } }, display: { markers: 'dots', hourMarkerWidth: 3, minuteMarkerWidth: 0, showBorder: true, borderWidth: 3 }, customColors: { backgroundGradient: { type: 'radial', start: '#1d2f55', end: '#0a1428' }, border: '#c9a959', hands: { hour: '#e3c77a', minute: '#e3c77a', second: '#e3c77a' }, markers: { hour: '#e3c77a' }, center: { dot: '#e3c77a' } } }" />
+				</div>
+			</div>
+		</section>
 
-    <!-- API Reference -->
-    <section id="api-overview" class="content-section">
-      <h1>API Reference</h1>
-      <p class="api-intro">
-        Complete reference of all configuration properties. All properties are optional and have sensible defaults.
-        The configuration object follows a nested structure for better organization.
-      </p>
-    </section>
+		<!-- ===================== API ===================== -->
+		<section id="inputs">
+			<h2>Inputs &amp; outputs</h2>
+			<p>Selector <code class="inline">ngx-analog-clock</code>, component <code class="inline">AnalogClockComponent</code>.</p>
+			<ng-container *ngTemplateOutlet="table; context: { rows: inputs, head: 'Input' }" />
+			<ng-container *ngTemplateOutlet="table; context: { rows: outputs, head: 'Output', noDefault: true }" />
+			<app-code title="template" [code]="code.events" />
+		</section>
 
-    <!-- API Tables -->
-    <section id="api-basic" class="content-section">
-      <h2>Basic Properties</h2>
-      <div class="api-table-wrapper">
-        <table class="api-table">
-          <thead>
-            <tr>
-              <th>Property</th>
-              <th>Type</th>
-              <th>Default</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let prop of apiSections[0].properties">
-              <td><code>{{ prop.name }}</code></td>
-              <td><code class="type">{{ prop.type }}</code></td>
-              <td><code class="default">{{ prop.default }}</code></td>
-              <td>{{ prop.description }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+		<section id="config">
+			<h2>AnalogClockConfig</h2>
+			<p>
+				The same keys as the inputs above. When you change <code class="inline">[config]</code>, <code class="inline">hands</code> and
+				<code class="inline">display</code> are merged with the previous values; every other key replaces its previous value.
+			</p>
+			<p>
+				<strong>Switching between whole designs at runtime?</strong> Because of that merge, a key the new design leaves out
+				keeps its old value, e.g. <code class="inline">hands.style: 'arc'</code> stays when the next design has no style.
+				Recreate the clock per design instead, so it starts clean:
+			</p>
+			<app-code title="template" [code]="code.switching" />
+			<p>Exported types: <code class="inline">AnalogClockConfig</code>, <code class="inline">HandConfig</code>, <code class="inline">HandStyle</code>,
+				<code class="inline">DisplayConfig</code>, <code class="inline">ClockCustomColors</code>, <code class="inline">GradientConfig</code>,
+				<code class="inline">DigitalDisplayConfig</code>, <code class="inline">LabelConfig</code>.</p>
+		</section>
 
-    <section id="api-hands" class="content-section">
-      <h2>Hands Configuration</h2>
-      <p>Configure the appearance and behavior of clock hands. All hands support length, width, and visibility controls.</p>
-      <div class="api-table-wrapper">
-        <table class="api-table">
-          <thead>
-            <tr>
-              <th>Property</th>
-              <th>Type</th>
-              <th>Default</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let prop of apiSections[1].properties">
-              <td><code>{{ prop.name }}</code></td>
-              <td><code class="type">{{ prop.type }}</code></td>
-              <td><code class="default">{{ prop.default }}</code></td>
-              <td>{{ prop.description }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+		<section id="hands-api">
+			<h2>hands</h2>
+			<ng-container *ngTemplateOutlet="table; context: { rows: handRows, head: 'Option' }" />
+		</section>
 
-    <section id="api-display" class="content-section">
-      <h2>Display Configuration</h2>
-      <p>Control markers, numbers, borders, and other visual elements of the clock face.</p>
-      <div class="api-table-wrapper">
-        <table class="api-table">
-          <thead>
-            <tr>
-              <th>Property</th>
-              <th>Type</th>
-              <th>Default</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let prop of apiSections[2].properties">
-              <td><code>{{ prop.name }}</code></td>
-              <td><code class="type">{{ prop.type }}</code></td>
-              <td><code class="default">{{ prop.default }}</code></td>
-              <td>{{ prop.description }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+		<section id="display-api">
+			<h2>display</h2>
+			<ng-container *ngTemplateOutlet="table; context: { rows: displayRows, head: 'Option' }" />
+		</section>
 
-    <section id="api-colors" class="content-section">
-      <h2>Custom Colors</h2>
-      <p>Complete color customization when <code>theme</code> is set to <code>"custom"</code>. Supports hex, rgb, rgba, and named colors. Also supports linear and radial gradients for backgrounds.</p>
-      <div class="api-table-wrapper">
-        <table class="api-table">
-          <thead>
-            <tr>
-              <th>Property</th>
-              <th>Type</th>
-              <th>Default</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let prop of apiSections[3].properties">
-              <td><code>{{ prop.name }}</code></td>
-              <td><code class="type">{{ prop.type }}</code></td>
-              <td><code class="default">{{ prop.default }}</code></td>
-              <td>{{ prop.description }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+		<section id="colors-api">
+			<h2>customColors</h2>
+			<p>Any CSS color. Unset colors fall back to the theme.</p>
+			<ng-container *ngTemplateOutlet="table; context: { rows: colorRows, head: 'Option' }" />
+		</section>
 
-    <section id="api-digital" class="content-section">
-      <h2>Digital Display</h2>
-      <p>Optional digital time display that can be shown above or below the clock.</p>
-      <div class="api-table-wrapper">
-        <table class="api-table">
-          <thead>
-            <tr>
-              <th>Property</th>
-              <th>Type</th>
-              <th>Default</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let prop of apiSections[4].properties">
-              <td><code>{{ prop.name }}</code></td>
-              <td><code class="type">{{ prop.type }}</code></td>
-              <td><code class="default">{{ prop.default }}</code></td>
-              <td>{{ prop.description }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="live-example">
-        <ngx-analog-clock [config]="digitalDisplayExample"></ngx-analog-clock>
-      </div>
-    </section>
+		<section id="extras-api">
+			<h2>digitalDisplay &amp; label</h2>
+			<ng-container *ngTemplateOutlet="table; context: { rows: extraRows, head: 'Option' }" />
+		</section>
 
-    <section id="api-label" class="content-section">
-      <h2>Label</h2>
-      <p>Add text labels to your clock, perfect for timezone names or custom branding.</p>
-      <div class="api-table-wrapper">
-        <table class="api-table">
-          <thead>
-            <tr>
-              <th>Property</th>
-              <th>Type</th>
-              <th>Default</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let prop of apiSections[5].properties">
-              <td><code>{{ prop.name }}</code></td>
-              <td><code class="type">{{ prop.type }}</code></td>
-              <td><code class="default">{{ prop.default }}</code></td>
-              <td>{{ prop.description }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+		<!-- ===================== GUIDES ===================== -->
+		<section id="timezones">
+			<h2>Timezones</h2>
+			<p>Set any IANA timezone. An invalid name logs an error and the clock falls back to local time.</p>
+			<app-code title="world-clock.html" [code]="code.timezones" />
+		</section>
 
-    <!-- Features -->
-    <section id="feature-themes" class="content-section">
-      <h1>Features</h1>
-      
-      <h2>Themes</h2>
-      <p>Three built-in themes for quick setup. Use <code>"custom"</code> theme for complete color control.</p>
-      <div class="code-block">
-        <pre><code>// Light theme
-{{ '{' }} theme: 'light' {{ '}' }}
+		<section id="fixed-time">
+			<h2>Fixed time &amp; timers</h2>
+			<p>
+				With <code class="inline">time</code> the clock shows that moment and stops running. Pass a new
+				<code class="inline">Date</code> to move the hands, which is all you need for timers and countdowns.
+			</p>
+			<app-code title="timer.component.ts" [code]="code.fixedTime" />
+		</section>
 
-// Dark theme
-{{ '{' }} theme: 'dark' {{ '}' }}
+		<section id="styling">
+			<h2>Themes &amp; CSS</h2>
+			<p>
+				<code class="inline">'light'</code> and <code class="inline">'dark'</code> are complete looks. <code class="inline">'custom'</code> starts
+				neutral for your own colors. <code class="inline">customColors</code> works with every theme, so you can also tint light or dark.
+				For anything else, add a class with <code class="inline">customClass</code> and style the clock's elements, for example
+				<code class="inline">.hour-number</code>, <code class="inline">.clock-label</code> or <code class="inline">.digital-time</code>.
+			</p>
+			<app-code title="clock.component.ts" [code]="code.styling" />
+		</section>
 
-// Custom theme (use with customColors)
-{{ '{' }} theme: 'custom' {{ '}' }}</code></pre>
-      </div>
-      <div class="live-example">
-        <ngx-analog-clock [config]="themeExample"></ngx-analog-clock>
-      </div>
-    </section>
+		<section id="performance">
+			<h2>Performance &amp; SSR</h2>
+			<ul class="plain">
+				<li>All clocks share one animation loop (about 30 fps) and one timer for second updates.</li>
+				<li>Clocks outside the viewport stop animating and catch up when visible again.</li>
+				<li><code class="inline">hands.smooth: false</code> renders once per second, the lightest option for dashboards with many clocks.</li>
+				<li>OnPush with signals. Rendering runs outside Angular's zone; outputs are emitted inside it.</li>
+				<li>Server rendering outputs a static clock; it starts ticking after hydration in the browser.</li>
+			</ul>
+		</section>
 
-    <section id="feature-timezone" class="content-section">
-      <h2>Timezone Support</h2>
-      <p>Display time from any timezone using IANA timezone strings. Perfect for world clocks and international applications.</p>
-      <div class="code-block">
-        <pre><code>clockConfig: AnalogClockConfig = {{'{' }}
-  size: 250,
-  timezone: 'America/New_York',
-  label: {{'{' }}
-    text: 'New York',
-    position: 'bottom'
-  {{ '}' }}
-{{ '}' }};</code></pre>
-      </div>
-      <div class="live-example">
-        <ngx-analog-clock [config]="timezoneExample"></ngx-analog-clock>
-      </div>
-      <div class="info-box">
-        <strong>Supported Timezones:</strong> All IANA timezone strings are supported (e.g., "Europe/Paris", "Asia/Tokyo", "Australia/Sydney").
-        Use "local" for the user's system timezone.
-      </div>
-    </section>
-
-    <section id="feature-custom-time" class="content-section">
-      <h2>Custom Time Control</h2>
-      <p>Control exactly what time the clock displays using the <code>time</code> property in config. Perfect for timers, countdowns, or displaying specific moments.</p>
-      <div class="code-block">
-        <pre><code>export class TimerComponent implements OnInit {{'{' }}
-  customTime: Date = new Date();
-
-  get clockConfig(): AnalogClockConfig {{'{' }}
-    return {{'{' }}
-      time: this.customTime,
-      size: 300,
-      theme: 'light'
-    {{ '}' }};
-  {{ '}' }}
-
-  ngOnInit() {{'{' }}
-    // Update every second
-    setInterval(() => {{'{' }}
-      this.customTime = new Date(this.customTime.getTime() + 1000);
-    {{ '}' }}, 1000);
-  {{ '}' }}
-{{ '}' }}
-
-&lt;ngx-analog-clock [config]="clockConfig"&gt;&lt;/ngx-analog-clock&gt;</code></pre>
-      </div>
-      <div class="info-box">
-        <strong>Note:</strong> When <code>time</code> property is set in config, the clock displays that time instead of the current time. 
-        Update the Date object to animate the clock.
-      </div>
-    </section>
-
-    <section id="feature-colors" class="content-section">
-      <h2>Custom Colors</h2>
-      <p>Full color customization when using <code>theme: 'custom'</code>. Control every color element of the clock.</p>
-      <div class="code-block">
-        <pre><code>clockConfig: AnalogClockConfig = {{'{' }}
-  theme: 'custom',
-  customColors: {{'{' }}
-    hands: {{'{' }}
-      hour: '#3b82f6',
-      minute: '#60a5fa',
-      second: '#93c5fd'
-    {{ '}' }},
-    markers: {{'{' }}
-      hour: '#1e40af',
-      minute: '#3b82f6'
-    {{ '}' }},
-    center: {{'{' }}
-      dot: '#1e40af',
-      ring: '#3b82f6'
-    {{ '}' }},
-    background: '#ffffff',
-    border: '#e0e7ff'
-  {{ '}' }}
-{{ '}' }};</code></pre>
-      </div>
-      <div class="live-example">
-        <ngx-analog-clock [config]="customColorsExample"></ngx-analog-clock>
-      </div>
-    </section>
-
-    <section id="feature-gradients" class="content-section">
-      <h2>Gradient Backgrounds</h2>
-      <p>Create stunning gradient backgrounds with linear or radial gradients.</p>
-      <div class="code-block">
-        <pre><code>// Linear gradient
-customColors: {{'{' }}
-  backgroundGradient: {{'{' }}
-    type: 'linear',
-    start: '#667eea',
-    end: '#764ba2',
-    angle: 135
-  {{ '}' }}
-{{ '}' }}
-
-// Radial gradient
-customColors: {{'{' }}
-  backgroundGradient: {{'{' }}
-    type: 'radial',
-    start: '#4a0034',
-    end: '#0a0000'
-  {{ '}' }}
-{{ '}' }}</code></pre>
-      </div>
-    </section>
-
-    <section id="example-timer" class="content-section">
-      <h2>Timer / Countdown</h2>
-      <p>Create a countdown timer or stopwatch.</p>
-      <div class="code-block">
-        <pre><code>export class CountdownComponent {{'{' }}
-  targetTime: Date;
-  currentTime: Date = new Date();
-
-  ngOnInit() {{'{' }}
-    // Set countdown target (e.g., 10 minutes from now)
-    this.targetTime = new Date(Date.now() + 10 * 60 * 1000);
-    
-    setInterval(() => {{'{' }}
-      const remaining = this.targetTime.getTime() - Date.now();
-      if (remaining > 0) {{'{' }}
-        this.currentTime = new Date(remaining);
-      {{ '}' }}
-    {{ '}' }}, 1000);
-  {{ '}' }}
-{{ '}' }}
-
-&lt;ngx-analog-clock [time]="currentTime"&gt;&lt;/ngx-analog-clock&gt;</code></pre>
-      </div>
-    </section>
-
-    <section id="example-branded" class="content-section">
-      <h2>Brand Integration</h2>
-      <p>Match the clock to your brand colors.</p>
-      <div class="code-block">
-        <pre><code>brandedClock: AnalogClockConfig = {{'{' }}
-  theme: 'custom',
-  customColors: {{'{' }}
-    hands: {{'{' }}
-      hour: '#your-brand-primary',
-      minute: '#your-brand-primary',
-      second: '#your-brand-accent'
-    {{ '}' }},
-    markers: {{'{' }}
-      hour: '#your-brand-primary'
-    {{ '}' }},
-    background: '#your-brand-background',
-    border: '#your-brand-border'
-  {{ '}' }},
-  label: {{'{' }}
-    text: 'Your Company',
-    position: 'bottom'
-  {{ '}' }}
-{{ '}' }};</code></pre>
-      </div>
-    </section>
-
-    <!-- TypeScript -->
-    <section id="typescript" class="content-section">
-      <h1>TypeScript Support</h1>
-      <p>ngx-analog-clock is written in TypeScript and provides full type definitions for excellent IntelliSense support.</p>
-      
-      <h3>Main Interfaces</h3>
-      <div class="code-block">
-        <pre><code>interface AnalogClockConfig {{'{' }}
-  size?: number;
-  theme?: 'light' | 'dark' | 'custom';
-  timezone?: string;
-  time?: Date;
-  hands?: HandsConfig;
-  display?: DisplayConfig;
-  customColors?: CustomColorsConfig;
-  digitalDisplay?: DigitalDisplayConfig;
-  label?: LabelConfig;
-{{ '}' }}
-
-interface HandsConfig {{'{' }}
-  hour?: HandConfig;
-  minute?: HandConfig;
-  second?: HandConfig;
-  smooth?: boolean;
-{{ '}' }}
-
-interface HandConfig {{'{' }}
-  length?: number;
-  width?: number;
-  show?: boolean;
-{{ '}' }}</code></pre>
-      </div>
-      <p>Import types for better type safety:</p>
-      <div class="code-block">
-        <pre><code>import {{ '{' }} AnalogClockConfig {{ '}' }} from 'ngx-analog-clock';</code></pre>
-      </div>
-    </section>
-
-    <!-- Performance -->
-    <section id="performance" class="content-section">
-      <h1>Performance</h1>
-      
-      <h3>Optimized Rendering</h3>
-      <p>The clock uses efficient rendering techniques:</p>
-      <ul>
-        <li><strong>30 FPS animations</strong> - Smooth second hand movement with requestAnimationFrame</li>
-        <li><strong>OnPush change detection</strong> - Minimal re-renders for better performance</li>
-        <li><strong>Pure CSS animations</strong> - Hardware-accelerated transforms</li>
-        <li><strong>SVG-based</strong> - Crisp rendering at any size without pixelation</li>
-      </ul>
-
-      <h3>Best Practices</h3>
-      <div class="info-box">
-        <ul>
-          <li>Use <code>smooth: false</code> if you have many clocks on one page to reduce CPU usage</li>
-          <li>Avoid updating <code>[time]</code> input more than once per second</li>
-          <li>Consider hiding seconds hand (<code>hands.second.show: false</code>) for static displays</li>
-          <li>Use appropriate <code>size</code> values - larger clocks use more resources</li>
-        </ul>
-      </div>
-    </section>
-  </main>
+		<section id="ai">
+			<h2>For AI assistants</h2>
+			<p>
+				A compact, plain-text version of these docs is available at <a href="llms.txt">/llms.txt</a>. Point your assistant to it,
+				or paste this into your prompt:
+			</p>
+			<blockquote class="prompt">
+				Use @craftedcode-dev/ngx-analog-clock. Start from the design in /llms.txt that matches the mood, copy its config and adjust it.
+				Follow the design guide: one accent color, soft minute markers, hour hand shorter and wider than the minute hand,
+				minute hand ≤ 0.72 when numerals are shown, and the suggested widths for the chosen hands.style.
+			</blockquote>
+		</section>
+	</article>
 </div>
+
+<ng-template #table let-rows="rows" let-head="head" let-noDefault="noDefault">
+	<div class="table-wrap">
+		<table>
+			<thead>
+				<tr><th>{{ head }}</th><th>Type</th>@if (!noDefault) {<th>Default</th>}<th>Description</th></tr>
+			</thead>
+			<tbody>
+				@for (row of rows; track row.name) {
+					<tr>
+						<td><code>{{ row.name }}</code></td>
+						<td><code class="type">{{ row.type }}</code></td>
+						@if (!noDefault) {<td><code class="type">{{ row.def }}</code></td>}
+						<td>{{ row.desc }}</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+</ng-template>

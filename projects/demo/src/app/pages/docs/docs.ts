@@ -1,463 +1,247 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { AfterViewInit, Component, ElementRef, OnDestroy, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { AnalogClockComponent, AnalogClockConfig } from 'ngx-analog-clock';
+import { DESIGNS, DesignName } from '../../configs/designs';
+import { configToSource } from '../../shared/highlight';
+import { HAND_STYLE_OPTIONS } from '../../configs/hand-styles';
+import { CodeBlock } from '../../shared/code-block';
+import { DESIGN_GUIDE } from '../../configs/design-guide';
 
-interface ApiProperty {
-  name: string;
-  type: string;
-  default: string;
-  description: string;
-  example?: string;
-}
-
-interface ApiSection {
-  title: string;
-  properties: ApiProperty[];
-}
+interface ApiRow { name: string; type: string; def: string; desc: string; }
 
 @Component({
-  selector: 'app-docs',
-  standalone: true,
-  imports: [CommonModule, AnalogClockComponent],
-  templateUrl: './docs.html',
-  styleUrl: './docs.scss'
+	selector: 'app-docs',
+	standalone: true,
+	imports: [NgTemplateOutlet, AnalogClockComponent, CodeBlock],
+	templateUrl: './docs.html',
+	styleUrl: './docs.scss'
 })
-export class Docs {
-  activeSection: string = 'getting-started';
+export class Docs implements AfterViewInit, OnDestroy {
+	private readonly host = inject(ElementRef<HTMLElement>);
+	private observer?: IntersectionObserver;
 
-  timezones = [
-    { name: 'New York', tz: 'America/New_York' },
-    { name: 'London', tz: 'Europe/London' },
-    { name: 'Tokyo', tz: 'Asia/Tokyo' },
-    { name: 'Sydney', tz: 'Australia/Sydney' }
-  ];
+	readonly nav = [
+		{ group: 'Getting started', items: [
+			{ id: 'install', label: 'Installation' },
+			{ id: 'first-clock', label: 'Your first clock' },
+			{ id: 'configure', label: 'Configure' },
+			{ id: 'designs', label: 'Ready-made designs' }
+		] },
+		{ group: 'Design', items: [
+			{ id: 'hand-styles', label: 'Hand styles' },
+			{ id: 'design-guide', label: 'Design guide' },
+			{ id: 'recipe', label: 'Recipe: from scratch' }
+		] },
+		{ group: 'API', items: [
+			{ id: 'inputs', label: 'Inputs & outputs' },
+			{ id: 'config', label: 'AnalogClockConfig' },
+			{ id: 'hands-api', label: 'hands' },
+			{ id: 'display-api', label: 'display' },
+			{ id: 'colors-api', label: 'customColors' },
+			{ id: 'extras-api', label: 'digitalDisplay & label' }
+		] },
+		{ group: 'Guides', items: [
+			{ id: 'timezones', label: 'Timezones' },
+			{ id: 'fixed-time', label: 'Fixed time & timers' },
+			{ id: 'styling', label: 'Themes & CSS' },
+			{ id: 'performance', label: 'Performance & SSR' },
+			{ id: 'ai', label: 'For AI assistants' }
+		] }
+	];
 
-  basicConfig: AnalogClockConfig = {
-    size: 200,
-    theme: 'light'
-  };
+	readonly active = signal('install');
 
-  themeExample: AnalogClockConfig = {
-    size: 180,
-    theme: 'dark'
-  };
+	// ---------- Code samples ----------
+	readonly code = {
+		install: `npm install @craftedcode-dev/ngx-analog-clock`,
+		first: `
+import { Component } from '@angular/core';
+import { AnalogClockComponent } from '@craftedcode-dev/ngx-analog-clock';
 
-  timezoneExample: AnalogClockConfig = {
-    size: 180,
-    timezone: 'America/New_York',
-    label: {
-      text: 'New York',
-      position: 'bottom'
-    }
-  };
+@Component({
+  selector: 'app-root',
+  imports: [AnalogClockComponent],
+  template: \`<ngx-analog-clock />\`
+})
+export class App {}`,
+		configure: `
+import { AnalogClockConfig } from '@craftedcode-dev/ngx-analog-clock';
 
-  customColorsExample: AnalogClockConfig = {
-    size: 180,
-    theme: 'custom',
-    customColors: {
-      hands: {
-        hour: '#3b82f6',
-        minute: '#60a5fa',
-        second: '#93c5fd'
-      },
-      markers: {
-        hour: '#1e40af',
-        minute: '#3b82f6'
-      },
-      center: {
-        dot: '#1e40af',
-        ring: '#3b82f6'
-      },
-      background: '#ffffff',
-      border: '#e0e7ff'
-    }
-  };
+clock: AnalogClockConfig = {
+  size: 240,
+  theme: 'dark',
+  hands: { style: 'capsule' },
+  display: { markers: 'dots' },
+  digitalDisplay: { enabled: true, format: '24h' }
+};
 
-  digitalDisplayExample: AnalogClockConfig = {
-    size: 200,
-    theme: 'dark',
-    digitalDisplay: {
-      enabled: true,
-      format: '24h',
-      showSeconds: true,
-      color: '#3c3c3cff'
-    }
-  };
+// template
+<ngx-analog-clock [config]="clock" />`,
+		inputs: `<ngx-analog-clock [size]="160" theme="dark" timezone="Asia/Tokyo" />`,
+		designs: `
+import { AnalogClockConfig } from '@craftedcode-dev/ngx-analog-clock';
 
-  apiSections: ApiSection[] = [
-    {
-      title: 'Basic Properties',
-      properties: [
-        {
-          name: 'size',
-          type: 'number',
-          default: '300',
-          description: 'Clock diameter in pixels. Determines the overall size of the clock.',
-          example: '200'
-        },
-        {
-          name: 'theme',
-          type: "'light' | 'dark' | 'custom'",
-          default: "'light'",
-          description: 'Pre-built theme. Use "custom" for full color control.',
-          example: "'dark'"
-        },
-        {
-          name: 'timezone',
-          type: 'string',
-          default: "'local'",
-          description: 'IANA timezone string (e.g., "America/New_York"). Use "local" for system timezone.',
-          example: "'Europe/Paris'"
-        },
-        {
-          name: 'time',
-          type: 'Date',
-          default: 'undefined',
-          description: 'Custom time to display. When set, clock shows this time instead of current time. Perfect for countdowns and timers.',
-          example: 'new Date()'
-        }
-      ]
-    },
-    {
-      title: 'Hands Configuration',
-      properties: [
-        {
-          name: 'hands.hour.length',
-          type: 'number',
-          default: '0.55',
-          description: 'Hour hand length as a fraction of clock radius (0.1 - 0.9).',
-          example: '0.6'
-        },
-        {
-          name: 'hands.hour.width',
-          type: 'number',
-          default: '6',
-          description: 'Hour hand width in pixels.',
-          example: '8'
-        },
-        {
-          name: 'hands.hour.show',
-          type: 'boolean',
-          default: 'true',
-          description: 'Show or hide hour hand.',
-          example: 'true'
-        },
-        {
-          name: 'hands.minute.length',
-          type: 'number',
-          default: '0.7',
-          description: 'Minute hand length as a fraction of clock radius (0.1 - 0.9).',
-          example: '0.75'
-        },
-        {
-          name: 'hands.minute.width',
-          type: 'number',
-          default: '6',
-          description: 'Minute hand width in pixels.',
-          example: '6'
-        },
-        {
-          name: 'hands.minute.show',
-          type: 'boolean',
-          default: 'true',
-          description: 'Show or hide minute hand.',
-          example: 'true'
-        },
-        {
-          name: 'hands.second.length',
-          type: 'number',
-          default: '0.8',
-          description: 'Second hand length as a fraction of clock radius (0.1 - 0.9).',
-          example: '0.85'
-        },
-        {
-          name: 'hands.second.width',
-          type: 'number',
-          default: '4',
-          description: 'Second hand width in pixels.',
-          example: '3'
-        },
-        {
-          name: 'hands.second.show',
-          type: 'boolean',
-          default: 'true',
-          description: 'Show or hide second hand.',
-          example: 'false'
-        },
-        {
-          name: 'hands.smooth',
-          type: 'boolean',
-          default: 'true',
-          description: 'Enable smooth 60fps second hand animation. When false, second hand ticks.',
-          example: 'true'
-        }
-      ]
-    },
-    {
-      title: 'Display Configuration',
-      properties: [
-        {
-          name: 'display.markers',
-          type: "'lines' | 'numbers' | 'dots' | 'lines-numbers' | 'dots-numbers' | 'none'",
-          default: "'lines'",
-          description: 'Type of hour markers: lines (traditional), dots (circular), numbers (1-12), lines-numbers (lines + cardinal numbers), dots-numbers (dots + cardinal numbers), or none.',
-          example: "'dots-numbers'"
-        },
-        {
-          name: 'display.numberStyle',
-          type: "'arabic' | 'roman'",
-          default: "'arabic'",
-          description: 'Number style when markers includes numbers. Arabic (1-12) or Roman numerals (I-XII).',
-          example: "'roman'"
-        },
-        {
-          name: 'display.showBorder',
-          type: 'boolean',
-          default: 'true',
-          description: 'Show clock border/rim.',
-          example: 'true'
-        },
-        {
-          name: 'display.showInnerRing',
-          type: 'boolean',
-          default: 'true',
-          description: 'Show inner decorative ring.',
-          example: 'false'
-        },
-        {
-          name: 'display.showCenterRing',
-          type: 'boolean',
-          default: 'true',
-          description: 'Show ring around center dot where hands meet.',
-          example: 'true'
-        },
-        {
-          name: 'display.hourMarkerWidth',
-          type: 'number',
-          default: '3',
-          description: 'Size of hour markers in pixels. Works for both lines (stroke width) and dots (radius). Range: 1-10.',
-          example: '4'
-        },
-        {
-          name: 'display.minuteMarkerWidth',
-          type: 'number',
-          default: '1',
-          description: 'Size of minute markers in pixels. Works for both lines (stroke width) and dots (radius). Set to 0 to hide. Range: 0-5.',
-          example: '1.5'
-        },
-        {
-          name: 'display.borderWidth',
-          type: 'number',
-          default: '10',
-          description: 'Clock border width in pixels (when showBorder is true).',
-          example: '15'
-        },
-        {
-          name: 'display.numberSize',
-          type: 'number',
-          default: '16',
-          description: 'Font size of numbers in pixels (when markers includes numbers).',
-          example: '18'
-        },
-        {
-          name: 'display.numberWeight',
-          type: "'light' | 'normal' | 'bold'",
-          default: "'bold'",
-          description: 'Font weight of numbers. Light (300), Normal (400), Bold (700).',
-          example: "'normal'"
-        }
-      ]
-    },
-    {
-      title: 'Custom Colors',
-      properties: [
-        {
-          name: 'customColors.hands.hour',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Hour hand color (hex, rgb, or named color). Only applies when theme is "custom".',
-          example: "'#3b82f6'"
-        },
-        {
-          name: 'customColors.hands.minute',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Minute hand color. Only applies when theme is "custom".',
-          example: "'#60a5fa'"
-        },
-        {
-          name: 'customColors.hands.second',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Second hand color. Only applies when theme is "custom".',
-          example: "'#ff6b6b'"
-        },
-        {
-          name: 'customColors.markers.hour',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Hour markers color (works for both line and dot markers). Only applies when theme is "custom".',
-          example: "'#1e40af'"
-        },
-        {
-          name: 'customColors.markers.minute',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Minute markers color (works for both line and dot markers). Only applies when theme is "custom".',
-          example: "'#3b82f6'"
-        },
-        {
-          name: 'customColors.markers.numbers',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Numbers color (when markers includes numbers). Only applies when theme is "custom".',
-          example: "'#1e293b'"
-        },
-        {
-          name: 'customColors.center.dot',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Center dot color where hands meet. Only applies when theme is "custom".',
-          example: "'#1e40af'"
-        },
-        {
-          name: 'customColors.center.ring',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Center ring color (when showCenterRing is true). Only applies when theme is "custom".',
-          example: "'#3b82f6'"
-        },
-        {
-          name: 'customColors.background',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Clock face background color. Only applies when theme is "custom".',
-          example: "'#ffffff'"
-        },
-        {
-          name: 'customColors.border',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Clock border color (when showBorder is true). Only applies when theme is "custom".',
-          example: "'#e0e7ff'"
-        },
-        {
-          name: 'customColors.innerRing',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Inner ring color (when showInnerRing is true). Only applies when theme is "custom".',
-          example: "'#dbeafe'"
-        },
-        {
-          name: 'customColors.label',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Label text color. Only applies when theme is "custom".',
-          example: "'#1e40af'"
-        },
-        {
-          name: 'customColors.backgroundGradient.type',
-          type: "'linear' | 'radial'",
-          default: 'undefined',
-          description: 'Gradient type for background. When set, overrides background solid color.',
-          example: "'radial'"
-        },
-        {
-          name: 'customColors.backgroundGradient.start',
-          type: 'string',
-          default: 'undefined',
-          description: 'Gradient start color.',
-          example: "'#667eea'"
-        },
-        {
-          name: 'customColors.backgroundGradient.end',
-          type: 'string',
-          default: 'undefined',
-          description: 'Gradient end color.',
-          example: "'#764ba2'"
-        },
-        {
-          name: 'customColors.backgroundGradient.angle',
-          type: 'number',
-          default: '45',
-          description: 'Gradient angle in degrees (only for linear gradients).',
-          example: '135'
-        }
-      ]
-    },
-    {
-      title: 'Digital Display',
-      properties: [
-        {
-          name: 'digitalDisplay.enabled',
-          type: 'boolean',
-          default: 'false',
-          description: 'Enable digital time display below the analog clock.',
-          example: 'true'
-        },
-        {
-          name: 'digitalDisplay.format',
-          type: "'12h' | '24h'",
-          default: "'24h'",
-          description: 'Time format for digital display - 12-hour with AM/PM or 24-hour.',
-          example: "'12h'"
-        },
-        {
-          name: 'digitalDisplay.showSeconds',
-          type: 'boolean',
-          default: 'true',
-          description: 'Show seconds in digital time display.',
-          example: 'false'
-        },
-        {
-          name: 'digitalDisplay.showDate',
-          type: 'boolean',
-          default: 'false',
-          description: 'Show date below digital time (e.g., "Dec 4, 2025").',
-          example: 'true'
-        },
-        {
-          name: 'digitalDisplay.color',
-          type: 'string',
-          default: 'theme-dependent',
-          description: 'Custom color for digital display text. Only applies when theme is "custom".',
-          example: "'#3b82f6'"
-        }
-      ]
-    },
-    {
-      title: 'Label',
-      properties: [
-        {
-          name: 'label.text',
-          type: 'string',
-          default: 'undefined',
-          description: 'Label text to display on clock (e.g., city name, timezone). When empty, no label is shown.',
-          example: "'New York'"
-        },
-        {
-          name: 'label.position',
-          type: "'top' | 'bottom'",
-          default: "'bottom'",
-          description: 'Label position relative to clock center.',
-          example: "'top'"
-        }
-      ]
-    }
-  ];
+// 1. Click a design below: its config is copied
+// 2. Paste it into your component
+clock: AnalogClockConfig = {
+  theme: 'custom',
+  hands: { style: 'neon', ... },
+  ...
+};
 
-  scrollToSection(sectionId: string): void {
-    this.activeSection = sectionId;
-    const element = document.getElementById(sectionId);
-    if (element) {
-      const offset = 80;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - offset;
-      
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
-    }
+// 3. Add your own size, timezone or tweaks
+clock: AnalogClockConfig = { ...pasted, size: 300, timezone: 'Europe/Paris' };`,
+		recipe: `
+// 1. Mood: calm, premium, dark  →  deep navy radial dial
+// 2. One accent: warm gold for hands, markers and bezel
+// 3. Hierarchy: short wide hour, long slimmer minute, hairline second
+// 4. Markers: dots, minute dots hidden; no numerals (leaf hands are the focus)
+const midnightGold: AnalogClockConfig = {
+  theme: 'custom',
+  hands: {
+    style: 'leaf',
+    hour: { length: 0.52, width: 7 },
+    minute: { length: 0.78, width: 6 },
+    second: { length: 0.86, width: 1.5 }
+  },
+  display: { markers: 'dots', hourMarkerWidth: 3, minuteMarkerWidth: 0, showBorder: true, borderWidth: 3 },
+  customColors: {
+    backgroundGradient: { type: 'radial', start: '#1d2f55', end: '#0a1428' },
+    border: '#c9a959',
+    hands: { hour: '#e3c77a', minute: '#e3c77a', second: '#e3c77a' },
+    markers: { hour: '#e3c77a' },
+    center: { dot: '#e3c77a' }
   }
+};`,
+		timezones: `
+<ngx-analog-clock [config]="{ timezone: 'America/New_York', label: { text: 'New York' } }" />
+<ngx-analog-clock [config]="{ timezone: 'Europe/Belgrade', label: { text: 'Belgrade' } }" />
+<ngx-analog-clock [config]="{ timezone: 'Asia/Tokyo', label: { text: 'Tokyo' } }" />`,
+		fixedTime: `
+// Show a fixed time: the hands stay where you put them
+clock = { size: 200, time: new Date(2024, 0, 1, 10, 9, 30) };
+
+// Countdown: pass a new Date whenever the value changes
+remaining = 25 * 60;
+timer = setInterval(() => {
+  this.remaining--;
+  this.clock = { ...this.clock, time: new Date(0, 0, 0, 0, Math.floor(this.remaining / 60), this.remaining % 60) };
+}, 1000);`,
+		switching: `
+<!-- a new config object creates a new clock, so nothing carries over from the previous design -->
+@for (config of [clock]; track config) {
+  <ngx-analog-clock [config]="config" />
+}`,
+		events: `<ngx-analog-clock (tick)="onTick($event)" (hourChange)="onHour($event)" />`,
+		styling: `
+// customClass is added to the clock container
+clock = { display: { markers: 'lines-numbers' }, customClass: 'serif-clock' };
+
+/* global styles.scss */
+.serif-clock .hour-number {
+  font-family: Georgia, 'Times New Roman', serif;
+}`
+	};
+
+	// ---------- Designs gallery ----------
+	readonly designs = (Object.keys(DESIGNS) as DesignName[]).map(name => ({
+		name,
+		config: { ...DESIGNS[name], size: 112 } as AnalogClockConfig
+	}));
+	readonly copiedDesign = signal<string | null>(null);
+
+	readonly handStyles = HAND_STYLE_OPTIONS.map(option => ({ ...option, preview: { ...option.preview, size: 116 } }));
+
+	// ---------- API tables ----------
+	readonly inputs: ApiRow[] = [
+		{ name: 'config', type: 'Partial<AnalogClockConfig>', def: '—', desc: 'All options in one object. hands and display are merged with earlier values, other keys replace them.' },
+		{ name: 'size', type: 'number', def: '200', desc: 'Width and height in px. Minimum 100.' },
+		{ name: 'theme', type: "'light' | 'dark' | 'custom'", def: "'light'", desc: "Base colors. Use 'custom' when you set your own background." },
+		{ name: 'timezone', type: 'string', def: "'local'", desc: "IANA name, e.g. 'Europe/Belgrade'." },
+		{ name: 'time', type: 'Date', def: '—', desc: 'Show this time instead of the live clock.' },
+		{ name: 'hands', type: 'HandConfig', def: '{}', desc: 'Hand style, lengths, widths and animation.' },
+		{ name: 'display', type: 'DisplayConfig', def: '{}', desc: 'Markers, numerals, rings and border.' },
+		{ name: 'customColors', type: 'ClockCustomColors', def: '—', desc: 'Colors and gradient. Works with every theme.' },
+		{ name: 'label', type: 'LabelConfig', def: '—', desc: 'Text shown on the dial.' },
+		{ name: 'digitalDisplay', type: 'DigitalDisplayConfig', def: '—', desc: 'Digital time and date under the clock.' },
+		{ name: 'customClass', type: 'string', def: '—', desc: 'CSS class added to the clock container.' }
+	];
+
+	readonly outputs: ApiRow[] = [
+		{ name: 'tick', type: 'Date', def: '', desc: 'Every second with the displayed time; in fixed-time mode, whenever time changes.' },
+		{ name: 'hourChange', type: 'number', def: '', desc: 'When the hour changes (0–23), and once on start.' }
+	];
+
+	readonly handRows: ApiRow[] = [
+		{ name: 'style', type: 'HandStyle', def: "'classic'", desc: 'Shape of all three hands. See Hand styles.' },
+		{ name: 'smooth', type: 'boolean', def: 'true', desc: 'Sweep continuously. false ticks once per second.' },
+		{ name: 'hour.length', type: 'number (0–1)', def: '0.55', desc: 'Tip position as a share of the radius.' },
+		{ name: 'minute.length', type: 'number (0–1)', def: '0.7', desc: '' },
+		{ name: 'second.length', type: 'number (0–1)', def: '0.8', desc: '' },
+		{ name: 'hour.width', type: 'number (2–15)', def: '6', desc: 'Width in px. Shaped styles scale with it.' },
+		{ name: 'minute.width', type: 'number (1–10)', def: '6', desc: '' },
+		{ name: 'second.width', type: 'number (1–5)', def: '4', desc: '' },
+		{ name: '*.show', type: 'boolean', def: 'true', desc: 'Hide a hand, e.g. second: { show: false }.' }
+	];
+
+	readonly displayRows: ApiRow[] = [
+		{ name: 'markers', type: "'lines' | 'dots' | 'numbers' | 'lines-numbers' | 'dots-numbers' | 'none'", def: "'lines'", desc: 'Hour and minute markers. *-numbers show 12, 3, 6, 9.' },
+		{ name: 'numberStyle', type: "'arabic' | 'roman'", def: "'arabic'", desc: '' },
+		{ name: 'numberSize', type: 'number (8–32)', def: 'by size', desc: 'Font size of numerals in px.' },
+		{ name: 'numberWeight', type: "'light' | 'normal' | 'bold'", def: "'normal'", desc: '' },
+		{ name: 'hourMarkerWidth', type: 'number', def: '3', desc: 'Line width or dot radius of hour markers.' },
+		{ name: 'minuteMarkerWidth', type: 'number', def: '1', desc: '0 hides minute lines.' },
+		{ name: 'showBorder', type: 'boolean', def: 'false', desc: 'Ring around the dial.' },
+		{ name: 'borderWidth', type: 'number (1–10)', def: 'by size', desc: '' },
+		{ name: 'showInnerRing', type: 'boolean', def: 'false', desc: 'Thin ring inside the markers.' },
+		{ name: 'showCenterRing', type: 'boolean', def: 'false', desc: 'Ring around the center dot.' }
+	];
+
+	readonly colorRows: ApiRow[] = [
+		{ name: 'background', type: 'string', def: 'theme', desc: 'Solid dial color.' },
+		{ name: 'backgroundGradient', type: 'GradientConfig', def: '—', desc: "{ type: 'linear' | 'radial', start, end, angle? }. Wins over background. Angle defaults to 135." },
+		{ name: 'hands', type: '{ hour, minute, second, lume }', def: 'theme', desc: 'lume colors the luminous inlays of the diver style.' },
+		{ name: 'markers', type: '{ hour, minute, numbers }', def: 'theme', desc: '' },
+		{ name: 'center', type: '{ dot, ring }', def: 'theme', desc: '' },
+		{ name: 'border', type: 'string', def: 'theme', desc: 'Color of the border ring.' },
+		{ name: 'innerRing', type: 'string', def: 'theme', desc: '' },
+		{ name: 'label', type: 'string', def: 'theme', desc: '' }
+	];
+
+	readonly extraRows: ApiRow[] = [
+		{ name: 'digitalDisplay.enabled', type: 'boolean', def: '—', desc: 'Required. Turns the digital readout on.' },
+		{ name: 'digitalDisplay.format', type: "'12h' | '24h'", def: "'24h'", desc: '' },
+		{ name: 'digitalDisplay.showSeconds', type: 'boolean', def: 'true', desc: '' },
+		{ name: 'digitalDisplay.showDate', type: 'boolean', def: 'false', desc: '' },
+		{ name: 'digitalDisplay.color', type: 'string', def: 'theme', desc: '' },
+		{ name: 'label.text', type: 'string', def: '—', desc: 'Required.' },
+		{ name: 'label.position', type: "'top' | 'bottom'", def: "'top'", desc: '' }
+	];
+
+	readonly guide = DESIGN_GUIDE;
+
+	copyDesign(name: DesignName): void {
+		navigator.clipboard?.writeText(configToSource(DESIGNS[name])).then(() => {
+			this.copiedDesign.set(name);
+			setTimeout(() => this.copiedDesign.set(null), 1400);
+		});
+	}
+
+	scrollTo(id: string): void {
+		this.host.nativeElement.querySelector(`#${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		this.active.set(id);
+	}
+
+	ngAfterViewInit(): void {
+		if (typeof IntersectionObserver === 'undefined') return;
+		this.observer = new IntersectionObserver(entries => {
+			const visible = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+			if (visible.length) this.active.set(visible[0].target.id);
+		}, { rootMargin: '-80px 0px -70% 0px' });
+		this.host.nativeElement.querySelectorAll('section[id]').forEach((el: Element) => this.observer!.observe(el));
+	}
+
+	ngOnDestroy(): void {
+		this.observer?.disconnect();
+	}
 }

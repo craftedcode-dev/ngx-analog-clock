@@ -1,186 +1,202 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { AnalogClockComponent, AnalogClockConfig } from 'ngx-analog-clock';
-import { interval, Subscription } from 'rxjs';
+import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { AnalogClockComponent, AnalogClockConfig } from 'ngx-analog-clock';
 import { ClockConfigService } from '../../services/clock-config.service';
-import { ConfigModalComponent } from '../../components/config-modal/config-modal';
-import { ClockShowcaseItemComponent } from '../../components/clock-showcase-item/clock-showcase-item';
+import { CodeBlock } from '../../shared/code-block';
+import { configToSource } from '../../shared/highlight';
+
+interface ShowcaseItem { title: string; key: string; }
+interface ShowcaseSection { id: string; title: string; lead: string; items: ShowcaseItem[]; }
+interface ShowcaseCard { title: string; key: string; style: string; config: AnalogClockConfig; preview: AnalogClockConfig; }
+
+const VINTAGE_CSS = `
+/* styles.scss: serif numerals used by customClass 'clock-vintage' */
+.clock-vintage .hour-number,
+.clock-vintage .clock-label {
+  font-family: 'Iowan Old Style', Palatino, Georgia, serif;
+}`;
 
 @Component({
-	selector: 'app-root',
+	selector: 'app-showcases',
 	standalone: true,
-	imports: [CommonModule, AnalogClockComponent, ConfigModalComponent, ClockShowcaseItemComponent],
+	imports: [AnalogClockComponent, CodeBlock],
 	templateUrl: './showcases.html',
 	styleUrl: './showcases.scss'
 })
-export class Showcases implements OnInit, OnDestroy {
-	private subscription?: Subscription;
+export class Showcases {
+	private readonly clockService = inject(ClockConfigService);
+	private readonly router = inject(Router);
 
-	customTime = new Date(2026, 0, 1, 0, 0, 0);
-	stopwatchLabel = '00:00';
-	isRunning = false;
+	private readonly sections: ShowcaseSection[] = [
+		{
+			id: 'classic',
+			title: 'Classic',
+			lead: 'Watchmaking references: railway dials, dress watches, roman numerals and leaf hands.',
+			items: [
+				{ title: 'Swiss', key: 'minimalSwiss' },
+				{ title: 'Ivory Leaf', key: 'handsLeafIvory' },
+				{ title: 'Zen', key: 'minimalZen' },
+				{ title: 'Ballet', key: 'pinkBallet' },
+				{ title: 'Pomme', key: 'handsPomme' },
+				{ title: 'Compass', key: 'handsCompass' },
+				{ title: 'Vintage', key: 'vintageEnamel' },
+				{ title: 'Dauphine', key: 'handsDauphine' },
+				{ title: 'Diamond', key: 'elegantDiamond' },
+				{ title: 'Military', key: 'classicBlackWhite' },
+				{ title: 'Diver Polar', key: 'handsDiverPolar' },
+				{ title: 'Wedgwood', key: 'blueWedgwood' },
+				{ title: 'Railway', key: 'vintageRailway' },
+				{ title: 'Emerald', key: 'classicEmerald' },
+				{ title: 'Navy Dress', key: 'classicNavyDress' },
+				{ title: 'Aviator', key: 'handsArrow' }
+			]
+		},
+		{
+			id: 'modern',
+			title: 'Modern',
+			lead: 'Gradients, glass, neon and progress rings for dashboards and bold interfaces.',
+			items: [
+				{ title: 'Aqua Glass', key: 'pastelAquaGlass' },
+				{ title: 'Aurora', key: 'modernAuroraBorealis' },
+				{ title: 'Ocean Breeze', key: 'softOceanBreeze' },
+				{ title: 'Butter', key: 'pastelButter' },
+				{ title: 'Sunset Glass', key: 'nmSunsetGlass' },
+				{ title: 'Blush', key: 'pastelBlush' },
+				{ title: 'Twilight', key: 'modernTwilight' },
+				{ title: 'Rings', key: 'nmPastelRings' },
+				{ title: 'Fern', key: 'handsLeaf' },
+				{ title: 'Iceberg', key: 'modernIcebergBlue' },
+				{ title: 'Brutalist', key: 'modernDarkBrutalist' },
+				{ title: 'Bubblegum', key: 'softBubblegum' },
+				{ title: 'Matrix', key: 'modernMatrix' },
+				{ title: 'Miami Neon', key: 'nmMiami' },
+				{ title: 'Ember', key: 'customTheme' },
+				{ title: 'Ink', key: 'modernInk' }
+			]
+		},
+		{
+			id: 'themes',
+			title: 'Base themes',
+			lead: 'Light and dark work with no other options. Custom gives you full control over every color.',
+			items: [
+				{ title: 'Light', key: 'lightTheme' },
+				{ title: 'Dark', key: 'darkTheme' },
+				{ title: 'Custom', key: 'handsArc' }
+			]
+		},
+		{
+			id: 'world',
+			title: 'World time',
+			lead: 'Any IANA timezone, with an optional digital readout and label.',
+			items: [
+				{ title: 'New York', key: 'timezoneNewYork' },
+				{ title: 'Sydney', key: 'timezoneSydney' },
+				{ title: 'Paris', key: 'timezoneParis' },
+				{ title: 'Cairo', key: 'timezoneCairo' }
+			]
+		}
+	];
 
-	constructor(
-		private cdr: ChangeDetectorRef,
-		public clockService: ClockConfigService,
-		private router: Router
-	) {}
+	readonly filters = [
+		{ id: 'all', label: 'All' },
+		...this.sections.map(({ id, title }) => ({ id, label: title })),
+		{ id: 'custom-time', label: 'Custom time' }
+	];
+	readonly filter = signal('all');
 
-	customTimeControlConfig: AnalogClockConfig = {
-		theme: 'custom',
-		hands: {
-			hour: { show: false },
-			minute: { show: false },
-			second: { show: true, length: 0.9, width: 2 },
-			smooth: false
-		},
-		label: {
-			text: this.stopwatchLabel,
-			position: 'bottom'
-		},
-		display: {
-			markers: 'lines',
-			showInnerRing: true
-		},
-		customColors: {
+	private readonly allSections = this.sections.map(section => ({ ...section, cards: section.items.map(item => this.toCard(item)) }));
+	readonly visibleSections = computed(() => {
+		const filter = this.filter();
+		return this.allSections.filter(section => filter === 'all' || filter === section.id);
+	});
+	readonly showCustomTime = computed(() => this.filter() === 'all' || this.filter() === 'custom-time');
+	readonly total = this.sections.reduce((sum, section) => sum + section.items.length, 0);
+
+	// ---------- Code dialog ----------
+	readonly open = signal<ShowcaseCard | null>(null);
+	readonly openPreview = computed<AnalogClockConfig | null>(() => {
+		const card = this.open();
+		return card ? { ...card.config, size: 220 } : null;
+	});
+	readonly openCode = computed(() => {
+		const card = this.open();
+		if (!card) return '';
+		const source = `clock: AnalogClockConfig = ${configToSource(card.config)};`;
+		return card.config.customClass === 'clock-vintage' ? `${source}\n${VINTAGE_CSS}` : source;
+	});
+
+	// ---------- Stopwatch (fixed-time mode) ----------
+	private readonly elapsed = signal(0);
+	readonly running = signal(true);
+	readonly stopwatchTime = computed(() => new Date(2026, 0, 1, 0, 0, this.elapsed()));
+	readonly stopwatchConfig = computed<AnalogClockConfig>(() => {
+		const seconds = this.elapsed();
+		const text = `${String(Math.floor(seconds / 60) % 60).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+		return {
+			size: 200,
+			theme: 'custom',
 			hands: {
-				minute: '#d93025'
-			}
-		}
-	};
+				hour: { show: false },
+				minute: { show: true, length: 0.55, width: 3 },
+				second: { show: true, length: 0.86, width: 2 },
+				smooth: false
+			},
+			display: { markers: 'lines', hourMarkerWidth: 2, minuteMarkerWidth: 1, showInnerRing: true },
+			customColors: {
+				background: '#ffffff',
+				hands: { minute: '#18181b', second: '#7c3aed' },
+				markers: { hour: '#18181b', minute: 'rgba(24,24,27,0.25)' },
+				center: { dot: '#7c3aed' },
+				innerRing: 'rgba(24,24,27,0.08)',
+				label: '#18181b'
+			},
+			label: { text, position: 'bottom' }
+		};
+	});
+	readonly stopwatchCode = `
+// The clock shows whatever Date you give it
+elapsed = 0;
+time = new Date(2026, 0, 1, 0, 0, 0);
 
-	showConfigModal: boolean = false;
-	selectedConfig: AnalogClockConfig | null = null;
-	selectedClockName: string = '';
-	copied: boolean = false;
+timer = setInterval(() => {
+  this.elapsed++;
+  this.time = new Date(2026, 0, 1, 0, 0, this.elapsed);
+}, 1000);
 
-	// ========== CLOCK DATA ==========
+// template
+<ngx-analog-clock [time]="time" [config]="stopwatch" />`;
 
-	themes = [
-		{ title: 'Light', key: 'lightTheme', configTitle: 'Light Theme' },
-		{ title: 'Dark', key: 'darkTheme', configTitle: 'Dark Theme' },
-		{ title: 'Custom', key: 'customTheme', configTitle: 'Custom Theme' }
-	];
-
-	classic = [
-		{ title: 'Swiss', key: 'minimalSwiss', configTitle: 'Swiss Style' },
-		{ title: 'Railway', key: 'vintageRailway', configTitle: 'Railway Style' },
-		{ title: 'Silver', key: 'classicSilver', configTitle: 'Silver Style' },
-		{ title: 'Zen', key: 'minimalZen', configTitle: 'Zen Style' },
-		{ title: 'Diamond', key: 'elegantDiamond', configTitle: 'Diamond Style' },
-		{ title: 'Green', key: 'classicGreen', configTitle: 'Green Style' },
-		{ title: 'Emerald', key: 'classicEmerald', configTitle: 'Emerald Style' },
-		{ title: 'Military', key: 'classicBlackWhite', configTitle: 'Military Style' },
-		{ title: 'Pink', key: 'classicPink', configTitle: 'Pink Style' },
-		{ title: 'Blue', key: 'classicBlue', configTitle: 'Blue Arctic' },
-		{ title: 'Retro', key: 'classicOrange', configTitle: 'Retro Orange' },
-		{ title: 'Brown', key: 'classicBrown', configTitle: 'Vintage Brown' }
-	];
-
-	modern = [
-		{ title: 'Aurora', key: 'modernAuroraBorealis', configTitle: 'Aurora Borealis' },
-		{ title: 'Iceberg', key: 'modernIcebergBlue', configTitle: 'Iceberg Blue' },
-		{ title: 'Northern', key: 'modernNorthernLights', configTitle: 'Northern Lights' },
-		{ title: 'Sakura', key: 'modernSakuraDream', configTitle: 'Sakura Dream' },
-		{ title: 'Mint', key: 'modernMintChocolate', configTitle: 'Mint Chocolate' },
-		{ title: 'Jade', key: 'modernJadeMist', configTitle: 'Jade Mist' },
-		{ title: 'Emerald', key: 'modernEmeraldForest', configTitle: 'Emerald Forest' },
-		{ title: 'Azure', key: 'modernAzureDepths', configTitle: 'Azure Depths' },
-		{ title: 'Brutalist', key: 'modernDarkBrutalist', configTitle: 'Dark Brutalist' },
-		{ title: 'Matrix', key: 'modernMatrix', configTitle: 'Cyber Matrix' },
-		{ title: 'Vaporwave', key: 'modernVaporwave', configTitle: 'Vaporwave' },
-		{ title: 'Ocean', key: 'modernDeepOcean', configTitle: 'Deep Ocean' }
-	];
-
-	timezones = [
-		{ title: 'New York', key: 'timezoneNewYork', configTitle: 'New York' },
-		{ title: 'Sydney', key: 'timezoneSydney', configTitle: 'Sydney' },
-		{ title: 'Paris', key: 'timezoneParis', configTitle: 'Paris' },
-		{ title: 'Cairo', key: 'timezoneCairo', configTitle: 'Cairo' }
-	];
-
-	ngOnInit() {
-		this.start();
+	constructor() {
+		const timer = setInterval(() => {
+			if (this.running()) this.elapsed.update(value => value + 1);
+		}, 1000);
+		inject(DestroyRef).onDestroy(() => clearInterval(timer));
 	}
 
-	ngOnDestroy() {
-		this.stop();
+	toggleStopwatch(): void {
+		this.running.update(value => !value);
 	}
 
-	private start() {
-		this.stop();
-		this.isRunning = true;
-
-		this.subscription = interval(1000).subscribe(() => {
-			this.customTime = new Date(this.customTime.getTime() + 1000);
-			
-			const mins = this.customTime.getMinutes().toString().padStart(2, '0');
-			const secs = this.customTime.getSeconds().toString().padStart(2, '0');
-			this.customTimeControlConfig.label!.text = `${mins}:${secs}`;
-			
-			this.cdr.markForCheck();
-		});
+	resetStopwatch(): void {
+		this.elapsed.set(0);
 	}
 
-	addSecond() {
-		this.customTime = new Date(this.customTime.getTime() + 1000);
-
-		const mins = this.customTime.getMinutes().toString().padStart(2, '0');
-		const secs = this.customTime.getSeconds().toString().padStart(2, '0');
-		this.customTimeControlConfig.label!.text = `${mins}:${secs}`;
+	showCode(card: ShowcaseCard): void {
+		this.open.set(card);
 	}
 
-	private stop() {
-		if (this.subscription) {
-			this.subscription.unsubscribe();
-			this.subscription = undefined;
-		}
-		this.isRunning = false;
+	@HostListener('document:keydown.escape')
+	closeCode(): void {
+		this.open.set(null);
 	}
 
-	viewConfig(config: AnalogClockConfig, name: string) {
-		this.selectedConfig = config;
-		this.selectedClockName = name;
-		this.showConfigModal = true;
-	}
-
-	closeModal() {
-		this.showConfigModal = false;
-		this.selectedConfig = null;
-		this.selectedClockName = '';
-		this.copied = false;
-	}
-
-	copyConfig() {
-		if (this.selectedConfig) {
-			const configCode = `config: AnalogClockConfig = ${JSON.stringify(this.selectedConfig, null, 2)};`;
-			navigator.clipboard.writeText(configCode).then(() => {
-				this.copied = true;
-				setTimeout(() => this.copied = false, 2000);
-			});
-		}
-	}
-
-	get formattedConfig(): string {
-		if (!this.selectedConfig) return '';
-		return JSON.stringify(this.selectedConfig, null, 2);
-	}
-
-	editClock(key: string) {
+	customize(key: string): void {
 		this.clockService.setEditingKey(key);
 		this.router.navigate(['/playground']);
 	}
 
-	getConfig(key: string): AnalogClockConfig {
-		return this.clockService.getPreset(key) || this.clockService.presets.lightTheme;
-	}
-
-	createViewConfigHandler(key: string, title: string) {
-		return () => this.viewConfig(this.getConfig(key), title);
-	}
-
-	createEditClockHandler(key: string) {
-		return () => this.editClock(key);
+	private toCard({ title, key }: ShowcaseItem): ShowcaseCard {
+		const config = this.clockService.getPreset(key) ?? this.clockService.presets.lightTheme;
+		return { title, key, style: config.hands?.style ?? 'classic', config, preview: { ...config, size: 176 } };
 	}
 }

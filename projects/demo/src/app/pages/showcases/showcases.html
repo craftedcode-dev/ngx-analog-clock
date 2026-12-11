@@ -1,110 +1,91 @@
-<div class="demo">
+<header class="sc-hero">
+	<div class="container">
+		<span class="eyebrow">Showcases</span>
+		<h1>{{ total }} clocks, ready to copy.</h1>
+		<p class="section-lead">
+			Every clock below is a plain config object. Open its code and paste it into your app,
+			or customize it in the playground.
+		</p>
+	</div>
+</header>
 
-  <!-- THEMES -->
-  <section class="block">
-    <h2>Themes</h2>
-    <p class="section-description">
-      Three base themes to start with. Light for bright interfaces, Dark for modern apps, and Custom for full creative control.
-    </p>
+<nav class="sc-filters" aria-label="Filter showcases">
+	<div class="container chips">
+		@for (item of filters; track item.id) {
+			<button type="button" class="chip" [class.active]="filter() === item.id" (click)="filter.set(item.id)">{{ item.label }}</button>
+		}
+	</div>
+</nav>
 
-    <div class="grid">
-      @for (clock of themes; track clock.key) {
-        <app-clock-showcase-item
-          [title]="clock.title"
-          [config]="getConfig(clock.key)"
-          [configKey]="clock.key"
-          [onViewConfig]="createViewConfigHandler(clock.key, clock.configTitle)"
-          [onEditClock]="createEditClockHandler(clock.key)">
-        </app-clock-showcase-item>
-      }
-    </div>
-  </section>
+<div class="container sc-body">
+	@for (section of visibleSections(); track section.id) {
+		<section class="sc-section">
+			<div class="sc-head">
+				<h2>{{ section.title }} <span>{{ section.cards.length }}</span></h2>
+				<p>{{ section.lead }}</p>
+			</div>
 
-  <!-- CLASSIC -->
-  <section class="block">
-    <h2>Classic</h2>
-    <p class="section-description">
-      Timeless designs inspired by traditional analog clocks. Perfect for elegant and professional applications.
-    </p>
+			<div class="sc-grid">
+				@for (card of section.cards; track card.key) {
+					<article class="sc-card">
+						<button type="button" class="sc-stage" (click)="showCode(card)" [attr.aria-label]="'Show code for ' + card.title">
+							<ngx-analog-clock [config]="card.preview" />
+						</button>
+						<div class="sc-meta">
+							<div>
+								<h3>{{ card.title }}</h3>
+								<span>{{ card.style }}</span>
+							</div>
+							<div class="sc-actions">
+								<button type="button" class="btn btn-sm icon" (click)="showCode(card)" title="Show code" aria-label="Show code">&lt;/&gt;</button>
+								<button type="button" class="btn btn-sm" (click)="customize(card.key)">Customize</button>
+							</div>
+						</div>
+					</article>
+				}
+			</div>
+		</section>
+	}
 
-    <div class="grid">
-      @for (clock of classic; track clock.key) {
-        <app-clock-showcase-item
-          [title]="clock.title"
-          [config]="getConfig(clock.key)"
-          [configKey]="clock.key"
-          [onViewConfig]="createViewConfigHandler(clock.key, clock.configTitle)"
-          [onEditClock]="createEditClockHandler(clock.key)">
-        </app-clock-showcase-item>
-      }
-    </div>
-  </section>
+	@if (showCustomTime()) {
+		<section class="sc-section">
+			<div class="sc-head">
+				<h2>Custom time</h2>
+				<p>Pass <code class="inline">time</code> and the clock shows that moment instead of the current time. Good for stopwatches, timers and replays.</p>
+			</div>
 
-  <!-- MODERN -->
-  <section class="block">
-    <h2>Modern</h2>
-    <p class="section-description">
-      Contemporary designs with bold colors and gradients. Ideal for creative projects and modern web applications.
-    </p>
-
-    <div class="grid">
-      @for (clock of modern; track clock.key) {
-        <app-clock-showcase-item
-          [title]="clock.title"
-          [config]="getConfig(clock.key)"
-          [configKey]="clock.key"
-          [onViewConfig]="createViewConfigHandler(clock.key, clock.configTitle)"
-          [onEditClock]="createEditClockHandler(clock.key)">
-        </app-clock-showcase-item>
-      }
-    </div>
-  </section>
-
-  <!-- TIMEZONES -->
-  <section class="block">
-    <h2>Timezones</h2>
-    <p class="section-description">
-      Display time from any timezone using IANA timezone strings with optional digital display.
-    </p>
-
-    <div class="grid">
-      @for (clock of timezones; track clock.key) {
-        <app-clock-showcase-item
-          [title]="clock.title"
-          [config]="getConfig(clock.key)"
-          [configKey]="clock.key"
-          [onViewConfig]="createViewConfigHandler(clock.key, clock.configTitle)"
-          [onEditClock]="createEditClockHandler(clock.key)">
-        </app-clock-showcase-item>
-      }
-    </div>
-  </section>
-
-  <!-- CUSTOM TIME -->
-  <section class="block">
-    <h2>Custom Time Control</h2>
-    <p class="section-description">
-      Take full control of the time displayed on the clock.
-    </p>
-
-    <div class="grid">
-      <div class="item">
-        <h3>Stopwatch</h3>
-        <div class="clock-wrapper">
-          <ngx-analog-clock [time]="customTime" [config]="customTimeControlConfig"></ngx-analog-clock>
-          <div class="hover-actions">
-            <button class="btn" (click)="viewConfig(customTimeControlConfig, 'Custom Time Stopwatch')">Show Config</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
+			<div class="sc-live">
+				<div class="sc-live-clock">
+					<ngx-analog-clock [time]="stopwatchTime()" [config]="stopwatchConfig()" />
+					<div class="sc-live-actions">
+						<button type="button" class="btn btn-sm btn-primary" (click)="toggleStopwatch()">{{ running() ? 'Pause' : 'Start' }}</button>
+						<button type="button" class="btn btn-sm" (click)="resetStopwatch()">Reset</button>
+					</div>
+				</div>
+				<app-code title="stopwatch.component.ts" [code]="stopwatchCode" />
+			</div>
+		</section>
+	}
 </div>
 
-<app-config-modal
-  [show]="showConfigModal"
-  [title]="selectedClockName"
-  [code]="formattedConfig"
-  (close)="closeModal()">
-</app-config-modal>
+@if (open(); as card) {
+	<div class="sc-overlay" (click)="closeCode()">
+		<div class="sc-dialog" role="dialog" aria-modal="true" [attr.aria-label]="card.title + ' code'" (click)="$event.stopPropagation()">
+			<div class="sc-dialog-head">
+				<div>
+					<h3>{{ card.title }}</h3>
+					<span>hands.style: '{{ card.style }}'</span>
+				</div>
+				<button type="button" class="sc-close" (click)="closeCode()" aria-label="Close">×</button>
+			</div>
+			<div class="sc-dialog-body">
+				<div class="sc-dialog-clock"><ngx-analog-clock [config]="openPreview()!" /></div>
+				<app-code title="clock.component.ts" [code]="openCode()" />
+			</div>
+			<div class="sc-dialog-foot">
+				<span>Paste it into your component and bind it with <code class="inline">[config]="clock"</code>.</span>
+				<button type="button" class="btn btn-sm btn-primary" (click)="customize(card.key)">Customize in playground</button>
+			</div>
+		</div>
+	</div>
+}

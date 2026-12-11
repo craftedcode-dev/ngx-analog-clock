@@ -1,26 +1,50 @@
 <nav class="main-nav">
-	<div class="nav-container">
+	<div class="container nav-inner">
+		<a routerLink="/" class="logo">
+			<svg class="logo-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+				<circle cx="12" cy="12" r="10" fill="none" stroke="url(#logo-g)" stroke-width="2" />
+				<path d="M12 12 L12 6.5 M12 12 L16 14" stroke="#0d0d14" stroke-width="2" stroke-linecap="round" />
+				<defs>
+					<linearGradient id="logo-g" x1="0" y1="0" x2="1" y2="1">
+						<stop offset="0" stop-color="#ec4899" />
+						<stop offset="1" stop-color="#0ea5e9" />
+					</linearGradient>
+				</defs>
+			</svg>
+			<span>ngx-analog-clock</span>
+		</a>
 
-		<a routerLink="/" class="logo">ngx-analog-clock</a>
-
-		<button class="hamburger" [class.open]="isMenuOpen" (click)="isMenuOpen = !isMenuOpen">
-			<span></span>
+		<button class="hamburger" [class.open]="isMenuOpen" (click)="isMenuOpen = !isMenuOpen" aria-label="Menu">
 			<span></span>
 			<span></span>
 		</button>
 
 		<div class="nav-links" [class.open]="isMenuOpen">
-			<a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">Home</a>
 			<a routerLink="/docs" routerLinkActive="active">Docs</a>
 			<a routerLink="/showcases" routerLinkActive="active">Showcases</a>
 			<a routerLink="/playground" routerLinkActive="active">Playground</a>
-			<a href="https://github.com/craftedcode-dev/ngx-analog-clock" target="_blank" class="github-link">
-				<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-					<path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-				</svg>
+			<a class="icon-link" href="https://www.npmjs.com/package/@craftedcode-dev/ngx-analog-clock" target="_blank" rel="noopener" aria-label="npm">
+				<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2 7h20v9H12v1.5H8V16H2V7zm1.5 1.5v6h3v-4.5H8v4.5h1.5v-6h-6zm7 0v7.5H13v-1.5h3v-6h-5.5zm2.5 1.5h1.5v3H13v-3zm4-1.5v6h1.5v-4.5H20v4.5h1.5v-4.5H23v4.5h-.5v-6H17z"/></svg>
+			</a>
+			<a class="icon-link" href="https://github.com/craftedcode-dev/ngx-analog-clock" target="_blank" rel="noopener" aria-label="GitHub">
+				<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
 			</a>
 		</div>
 	</div>
 </nav>
 
-<router-outlet></router-outlet>
+<main>
+	<router-outlet></router-outlet>
+</main>
+
+<footer class="site-footer">
+	<div class="container footer-inner">
+		<span>ngx-analog-clock · MIT License</span>
+		<div class="footer-links">
+			<a routerLink="/docs">Docs</a>
+			<a href="llms.txt">llms.txt</a>
+			<a href="https://github.com/craftedcode-dev/ngx-analog-clock" target="_blank" rel="noopener">GitHub</a>
+			<a href="https://www.npmjs.com/package/@craftedcode-dev/ngx-analog-clock" target="_blank" rel="noopener">npm</a>
+		</div>
+	</div>
+</footer>
