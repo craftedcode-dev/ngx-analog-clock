@@ -1,36 +1,37 @@
 # ngx-analog-clock
 
-A beautiful, customizable analog clock component for Angular applications with timezone support, custom themes, and extensive styling options.
+Beautiful, customizable analog clocks for Angular. 14 hand styles, themes, gradients, timezones and a digital readout, in one standalone component.
 
 [![npm version](https://badge.fury.io/js/%40craftedcode-dev%2Fngx-analog-clock.svg)](https://www.npmjs.com/package/@craftedcode-dev/ngx-analog-clock)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-## 🎨 Demo
+**[Website](https://craftedcode-dev.github.io/ngx-analog-clock/)** ·
+**[Docs](https://craftedcode-dev.github.io/ngx-analog-clock/docs)** ·
+**[Showcases](https://craftedcode-dev.github.io/ngx-analog-clock/showcases)** ·
+**[Playground](https://craftedcode-dev.github.io/ngx-analog-clock/playground)** ·
+**[llms.txt](https://craftedcode-dev.github.io/ngx-analog-clock/llms.txt)**
 
-**[Live Demo & Interactive Playground](https://craftedcode-dev.github.io/ngx-analog-clock/)**
+<p align="center">
+  <a href="https://craftedcode-dev.github.io/ngx-analog-clock/showcases">
+    <img src="https://raw.githubusercontent.com/craftedcode-dev/ngx-analog-clock/main/.github/assets/clocks.png" alt="Five clocks made with ngx-analog-clock: Navy Dress, Wedgwood, the default light clock, Aqua Glass and Rings" width="100%">
+  </a>
+</p>
 
-Explore pre-built designs and create your own custom clock with our interactive playground.
+## Features
 
-## ✨ Features
+- **14 hand styles**: classic, sword, leaf, dauphine, neon tubes, frosted glass, progress arcs and more
+- **Every detail configurable**: colors, gradients, markers, numerals, rings, digital time, labels
+- **Any timezone**: IANA names, or a fixed `time` for timers and countdowns
+- **Fast**: signals and OnPush, one shared animation loop for all clocks, off-screen clocks pause
+- **Angular 17 and up**: standalone, SSR-safe, fully typed, no dependencies besides Angular
 
-- 🎨 **Multiple Themes** - Light, Dark, and fully Custom themes
-- 🌍 **Timezone Support** - Display time from any timezone using IANA strings
-- ⏱️ **Custom Time Control** - Perfect for timers and countdowns
-- 🎨 **Full Customization** - Colors, gradients, sizes, and styles
-- 📱 **Responsive** - Works seamlessly on all screen sizes
-- ⚡ **Smooth Animations** - 30 FPS second hand movement
-- 🎯 **TypeScript** - Full type definitions included
-- 📦 **Lightweight** - Optimized performance with minimal bundle size
-
-## 📦 Installation
+## Installation
 
 ```bash
 npm install @craftedcode-dev/ngx-analog-clock
 ```
 
-## 🚀 Quick Start
-
-**1. Import the component:**
+## Quick start
 
 ```typescript
 import { Component } from '@angular/core';
@@ -40,249 +41,244 @@ import { AnalogClockComponent } from '@craftedcode-dev/ngx-analog-clock';
   selector: 'app-root',
   standalone: true,
   imports: [AnalogClockComponent],
-  template: '<ngx-analog-clock></ngx-analog-clock>'
+  template: `<ngx-analog-clock />`
 })
 export class AppComponent {}
 ```
 
-**2. Basic customization:**
+With no options you get a 200 px light clock with smooth hands. Pass one `AnalogClockConfig` to change anything:
 
 ```typescript
 import { AnalogClockConfig } from '@craftedcode-dev/ngx-analog-clock';
 
-export class MyComponent {
-  clockConfig: AnalogClockConfig = {
-    size: 300,
-    theme: 'dark'
-  };
-}
+clock: AnalogClockConfig = {
+  size: 240,
+  theme: 'dark',
+  hands: { style: 'capsule' },
+  display: { markers: 'dots' },
+  digitalDisplay: { enabled: true, format: '24h' }
+};
 ```
 
 ```html
-<ngx-analog-clock [config]="clockConfig"></ngx-analog-clock>
+<ngx-analog-clock [config]="clock" />
 ```
 
-## 📚 API Reference
+Each top-level option is also its own input: `<ngx-analog-clock [size]="160" theme="dark" timezone="Asia/Tokyo" />`.
 
-### Basic Configuration
+> **Switching between whole designs at runtime?** When `[config]` changes, `hands` and `display` are merged with the previous values, so a key the new design leaves out keeps its old value (e.g. `hands.style: 'arc'`). Recreate the clock per design so it starts clean:
+>
+> ```html
+> @for (config of [clock]; track config) {
+>   <ngx-analog-clock [config]="config" />
+> }
+> ```
 
-| Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| `size` | `number` | `300` | Clock diameter in pixels |
-| `theme` | `'light' \| 'dark' \| 'custom'` | `'light'` | Pre-built theme or custom for full control |
-| `timezone` | `string` | `'local'` | IANA timezone string (e.g., 'America/New_York') |
-| `time` | `Date` | `undefined` | Custom time to display (for timers/countdowns) |
+## Design your clock
 
-### Hands Configuration
+The fastest way to a good-looking clock:
 
-Configure via `config.hands`:
+1. Open the **[Playground](https://craftedcode-dev.github.io/ngx-analog-clock/playground)** and start from one of 30 ready-made designs.
+2. Change hands, dial and colors. A design check warns about overlapping numerals, weak contrast and similar issues.
+3. Copy the generated code. It only contains the options you changed.
 
-| Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| `hour.length` | `number` | `0.55` | Length as fraction of radius (0.1-0.9) |
-| `hour.width` | `number` | `6` | Width in pixels |
-| `hour.show` | `boolean` | `true` | Show/hide hour hand |
-| `minute.length` | `number` | `0.7` | Length as fraction of radius (0.1-0.9) |
-| `minute.width` | `number` | `6` | Width in pixels |
-| `minute.show` | `boolean` | `true` | Show/hide minute hand |
-| `second.length` | `number` | `0.8` | Length as fraction of radius (0.1-0.9) |
-| `second.width` | `number` | `4` | Width in pixels |
-| `second.show` | `boolean` | `true` | Show/hide second hand |
-| `smooth` | `boolean` | `true` | Enable smooth animation |
-
-### Display Configuration
-
-Configure via `config.display`:
-
-| Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| `markers` | `'lines' \| 'numbers' \| 'dots' \| 'lines-numbers' \| 'dots-numbers' \| 'none'` | `'lines'` | Hour markers: lines (traditional), dots (circular), numbers (1-12), lines-numbers (lines + cardinal numbers), dots-numbers (dots + cardinal numbers), or none |
-| `numberStyle` | `'arabic' \| 'roman'` | `'arabic'` | Number style: Arabic (1-12) or Roman numerals (I-XII) |
-| `showBorder` | `boolean` | `true` | Show clock border |
-| `showInnerRing` | `boolean` | `true` | Show inner decorative ring |
-| `showCenterRing` | `boolean` | `true` | Show ring around center |
-| `hourMarkerWidth` | `number` | `3` | Size of hour markers in pixels. Works for both lines (stroke width) and dots (radius) |
-| `minuteMarkerWidth` | `number` | `1` | Size of minute markers in pixels. Works for both lines (stroke width) and dots (radius) |
-| `borderWidth` | `number` | `10` | Border width in pixels |
-| `numberSize` | `number` | `16` | Font size for numbers |
-| `numberWeight` | `'light' \| 'normal' \| 'bold'` | `'bold'` | Font weight for numbers |
-
-### Custom Colors
-
-Configure via `config.customColors` (only applies when `theme` is `'custom'`):
-
-| Property | Type | Description |
-|----------|------|-------------|
-| `hands.hour` | `string` | Hour hand color |
-| `hands.minute` | `string` | Minute hand color |
-| `hands.second` | `string` | Second hand color |
-| `markers.hour` | `string` | Hour markers color (works for both line and dot markers) |
-| `markers.minute` | `string` | Minute markers color (works for both line and dot markers) |
-| `markers.numbers` | `string` | Numbers color |
-| `center.dot` | `string` | Center dot color |
-| `center.ring` | `string` | Center ring color |
-| `background` | `string` | Clock face background |
-| `border` | `string` | Clock border color |
-| `innerRing` | `string` | Inner ring color |
-| `label` | `string` | Label text color |
-
-### Gradient Backgrounds
-
-Configure via `config.customColors.backgroundGradient`:
-
-| Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| `type` | `'linear' \| 'radial'` | - | Gradient type |
-| `start` | `string` | - | Start color |
-| `end` | `string` | - | End color |
-| `angle` | `number` | `45` | Angle in degrees (linear only) |
-
-### Digital Display
-
-Configure via `config.digitalDisplay`:
-
-| Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| `enabled` | `boolean` | `false` | Show digital time display |
-| `format` | `'12h' \| '24h'` | `'24h'` | Time format |
-| `showSeconds` | `boolean` | `true` | Show seconds in digital display |
-| `showDate` | `boolean` | `false` | Show date in digital display |
-| `color` | `string` | theme-dependent | Custom color for digital display text |
-
-### Label
-
-Configure via `config.label`:
-
-| Property | Type | Default | Description |
-|----------|------|---------|-------------|
-| `text` | `string` | - | Label text (e.g., timezone name) |
-| `position` | `'top' \| 'bottom'` | `'bottom'` | Label position |
-
-## 💡 Usage Examples
-
-### Timezone Clock
+The ready-made designs are **not exported by the package** on purpose: you copy the config into your app, so it stays yours and never changes under you on an update. Browse them in **[Showcases](https://craftedcode-dev.github.io/ngx-analog-clock/showcases)**. Example, "Navy Dress":
 
 ```typescript
-clockConfig: AnalogClockConfig = {
-  size: 250,
-  timezone: 'America/New_York',
-  label: {
-    text: 'New York',
-    position: 'bottom'
+clock: AnalogClockConfig = {
+  theme: 'custom',
+  hands: {
+    style: 'dauphine',
+    hour: { length: 0.5, width: 5 },
+    minute: { length: 0.76, width: 4.5 },
+    second: { length: 0.86, width: 1.2 },
+    smooth: false
   },
-  digitalDisplay: {
-    enabled: true,
-    format: '12h'
-  }
-};
-```
-
-### Modern Dot Markers
-
-```typescript
-clockConfig: AnalogClockConfig = {
-  size: 250,
-  theme: 'custom',
-  display: {
-    markers: 'dots-numbers',
-    hourMarkerWidth: 5,
-    numberWeight: 'bold'
-  },
+  display: { markers: 'lines', hourMarkerWidth: 2.5, minuteMarkerWidth: 0.5, showBorder: true, borderWidth: 3 },
   customColors: {
-    background: '#f0f9ff',
-    border: '#0ea5e9',
-    hands: {
-      hour: '#0c4a6e',
-      minute: '#0369a1',
-      second: '#e11d48'
-    },
-    markers: {
-      hour: '#075985',
-      numbers: '#0c4a6e'
-    }
+    backgroundGradient: { type: 'radial', start: '#2b4a80', end: '#0e1d3a' },
+    border: '#c9ced6',
+    hands: { hour: '#e7eaef', minute: '#e7eaef', second: '#e7eaef' },
+    markers: { hour: '#e7eaef', minute: 'rgba(231,234,239,0.45)' },
+    center: { dot: '#e7eaef' }
   }
 };
 ```
 
-### Custom Theme
+### Hand styles
 
-```typescript
-clockConfig: AnalogClockConfig = {
-  theme: 'custom',
-  customColors: {
-    hands: {
-      hour: '#3b82f6',
-      minute: '#60a5fa',
-      second: '#93c5fd'
-    },
-    markers: {
-      hour: '#1e40af',
-      minute: '#3b82f6'
-    },
-    background: '#ffffff',
-    border: '#e0e7ff'
-  }
-};
+`hands.style` sets the shape of all three hands. Lengths, widths and colors still apply; the suggested widths (hour / minute / second, at 200 px) are a good starting point.
+
+| Style | Look | Suggested widths |
+|-------|------|------------------|
+| `'classic'` | The original rounded line hands (default) | 6 / 6 / 4 |
+| `'sword'` | Tapered blade, widest just past the pivot | 7 / 6 / 2 |
+| `'leaf'` | Curved leaf (feuille) silhouette | 7 / 6 / 2 |
+| `'arrow'` | Slim shaft with an arrowhead tip | 8 / 7 / 3 |
+| `'pomme'` | Breguet-style hollow apple near the tip | 6 / 5 / 3 |
+| `'diver'` | Broad arrow hour, sword minute, luminous inlays (`customColors.hands.lume`) | 8 / 7 / 3 |
+| `'neon'` | Glowing neon tubes with a light bloom; needs a dark dial | 10 / 9 / 4.5 |
+| `'compass'` | Two-tone compass needle | 8 / 7 / 3 |
+| `'dauphine'` | Faceted 1960s triangles | 5 / 4.5 / 1.2 |
+| `'capsule'` | Smartwatch style: thin stem, wide rounded bar | 7 / 6 / 1.5 |
+| `'glass'` | Frosted translucent hands with a crisp edge | 9 / 8 / 3 |
+| `'segment'` | Hands built from rounded dashes | 8 / 7 / 1.5 |
+| `'fade'` | Fade in from the center to a solid tip | 10 / 8 / 2 |
+| `'arc'` | Progress arcs that fill from 12 o'clock instead of pointers | 9 / 6 / 9 |
+
+### Design guide
+
+1. **Start from a design.** Pick the closest ready-made design and change one thing at a time.
+2. **Choose a mood, then a dial.** Light and calm: cream, ivory, pale grey, pastel. Dark and premium: navy, charcoal, deep radial gradients. Playful: one flat saturated color.
+3. **One accent color.** Hour hand, minute hand and hour markers share one color; spend the accent on the second hand and center dot.
+4. **Strong hands, soft markers.** Hands need strong contrast with the dial. Quiet minute markers with transparency, e.g. `rgba(0,0,0,0.25)`, or hide them with `minuteMarkerWidth: 0`.
+5. **Clear hierarchy.** Hour hand shorter and wider than the minute hand (about 0.5 / 0.76 length). Keep the second hand thin unless the style needs more.
+6. **Numerals need room.** With `'numbers'` or `'*-numbers'` keep the minute hand at 0.72 or less. Roman for classic dials, light weight for modern ones, none for neon, arc and minimal designs.
+7. **Gradients with intent.** Radial (lighter center, darker edge) adds depth; linear at 135–200° gives a modern wash. Keep both stops in one color family.
+8. **Small clocks, less detail.** Below 150 px use `'dots'` or `'none'` and skip numerals.
+
+## API
+
+Selector `ngx-analog-clock`, component `AnalogClockComponent`. Exported types: `AnalogClockConfig`, `HandConfig`, `HandStyle`, `DisplayConfig`, `ClockCustomColors`, `GradientConfig`, `DigitalDisplayConfig`, `LabelConfig`.
+
+### Inputs
+
+| Input | Type | Default | Description |
+|-------|------|---------|-------------|
+| `config` | `Partial<AnalogClockConfig>` | — | All options in one object. When it changes, `hands` and `display` are merged with the previous values; other keys replace them. |
+| `size` | `number` | `200` | Width and height in px. Minimum 100. |
+| `theme` | `'light' \| 'dark' \| 'custom'` | `'light'` | Base colors. Use `'custom'` when you set your own background. |
+| `timezone` | `string` | `'local'` | IANA name, e.g. `'Europe/Belgrade'`. An invalid name logs an error and falls back to local time. |
+| `time` | `Date` | — | Show this time instead of the live clock. |
+| `hands` | `HandConfig` | `{}` | Hand style, lengths, widths and animation. |
+| `display` | `DisplayConfig` | `{}` | Markers, numerals, rings and border. |
+| `customColors` | `ClockCustomColors` | — | Colors and gradient. Works with every theme. |
+| `label` | `LabelConfig` | — | Text shown on the dial. |
+| `digitalDisplay` | `DigitalDisplayConfig` | — | Digital time and date under the clock. |
+| `customClass` | `string` | — | CSS class added to the clock container. |
+
+### Outputs
+
+| Output | Payload | When |
+|--------|---------|------|
+| `tick` | `Date` | Every second with the displayed time; with a fixed `time`, whenever it changes. |
+| `hourChange` | `number` (0–23) | When the hour changes, and once on start. |
+
+### `hands`
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `style` | `HandStyle` | `'classic'` | Shape of all three hands, see [Hand styles](#hand-styles). |
+| `smooth` | `boolean` | `true` | Sweep continuously. `false` ticks once per second. |
+| `hour.length` / `minute.length` / `second.length` | `number` (0–1) | `0.55` / `0.7` / `0.8` | Tip position as a share of the radius. |
+| `hour.width` | `number` (2–15) | `6` | Width in px. Shaped styles scale with it. |
+| `minute.width` | `number` (1–10) | `6` | |
+| `second.width` | `number` (1–5) | `4` | |
+| `*.show` | `boolean` | `true` | Hide a hand, e.g. `second: { show: false }`. |
+
+### `display`
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `markers` | `'lines' \| 'dots' \| 'numbers' \| 'lines-numbers' \| 'dots-numbers' \| 'none'` | `'lines'` | Hour and minute markers. `*-numbers` show 12, 3, 6 and 9. |
+| `numberStyle` | `'arabic' \| 'roman'` | `'arabic'` | |
+| `numberSize` | `number` (8–32) | by size | Font size of the numerals in px. |
+| `numberWeight` | `'light' \| 'normal' \| 'bold'` | `'normal'` | |
+| `hourMarkerWidth` | `number` | `3` | Line width or dot radius of the hour markers. |
+| `minuteMarkerWidth` | `number` | `1` | `0` hides the minute lines. |
+| `showBorder` | `boolean` | `false` | Ring around the dial. |
+| `borderWidth` | `number` (1–10) | by size | |
+| `showInnerRing` | `boolean` | `false` | Thin ring inside the markers. |
+| `showCenterRing` | `boolean` | `false` | Ring around the center dot. |
+
+### `customColors`
+
+Any CSS color. Colors you leave out come from the theme.
+
+| Option | Type | Description |
+|--------|------|-------------|
+| `background` | `string` | Solid dial color. |
+| `backgroundGradient` | `{ type?: 'linear' \| 'radial', start: string, end: string, angle?: number }` | Wins over `background`. `angle` (linear only) defaults to 135. |
+| `hands` | `{ hour?, minute?, second?, lume? }` | `lume` colors the luminous inlays of the `'diver'` style. |
+| `markers` | `{ hour?, minute?, numbers? }` | |
+| `center` | `{ dot?, ring? }` | |
+| `border` | `string` | Color of the border ring. |
+| `innerRing` | `string` | |
+| `label` | `string` | |
+
+### `digitalDisplay` and `label`
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `digitalDisplay.enabled` | `boolean` | — | Required. Turns the digital readout on. |
+| `digitalDisplay.format` | `'12h' \| '24h'` | `'24h'` | |
+| `digitalDisplay.showSeconds` | `boolean` | `true` | |
+| `digitalDisplay.showDate` | `boolean` | `false` | |
+| `digitalDisplay.color` | `string` | theme | |
+| `label.text` | `string` | — | Required. |
+| `label.position` | `'top' \| 'bottom'` | `'top'` | |
+
+## Recipes
+
+### World clocks
+
+```html
+<ngx-analog-clock [config]="{ timezone: 'America/New_York', label: { text: 'New York' } }" />
+<ngx-analog-clock [config]="{ timezone: 'Europe/Belgrade', label: { text: 'Belgrade' } }" />
+<ngx-analog-clock [config]="{ timezone: 'Asia/Tokyo', label: { text: 'Tokyo' } }" />
 ```
 
-### Gradient Background
+### Fixed time, timers and countdowns
 
 ```typescript
-clockConfig: AnalogClockConfig = {
-  theme: 'custom',
-  customColors: {
-    backgroundGradient: {
-      type: 'radial',
-      start: '#667eea',
-      end: '#764ba2'
-    },
-    hands: {
-      hour: '#ffffff',
-      minute: '#ffffff',
-      second: '#fbbf24'
-    }
-  }
-};
-```
+// The hands stay where you put them
+clock: AnalogClockConfig = { time: new Date(2024, 0, 1, 10, 9, 30) };
 
-### Timer/Countdown
-
-```typescript
-export class TimerComponent implements OnInit {
-  customTime: Date = new Date();
-  
-  clockConfig: AnalogClockConfig = {
-    size: 300,
-    theme: 'dark'
-  };
-
-  ngOnInit() {
-    // Update every second
-    setInterval(() => {
-      this.customTime = new Date(this.customTime.getTime() + 1000);
-    }, 1000);
-  }
-}
+// Stopwatch: pass a new Date whenever the value changes
+elapsed = 0;
+time = new Date(2024, 0, 1, 0, 0, 0);
+timer = setInterval(() => {
+  this.elapsed++;
+  this.time = new Date(2024, 0, 1, 0, 0, this.elapsed);
+}, 1000);
 ```
 
 ```html
-<ngx-analog-clock 
-  [time]="customTime" 
-  [config]="clockConfig">
-</ngx-analog-clock>
+<ngx-analog-clock [time]="time" [config]="clock" />
 ```
 
-## 📖 Documentation
+### Custom fonts and CSS
 
-For detailed documentation, interactive examples, and the playground, visit:
+```typescript
+clock: AnalogClockConfig = { display: { markers: 'lines-numbers' }, customClass: 'serif-clock' };
+```
 
-**[Full Documentation](https://craftedcode-dev.github.io/ngx-analog-clock/docs)**
+```css
+/* global styles */
+.serif-clock .hour-number {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+```
 
-## 🛠️ Requirements
+Useful class names: `.hour-number`, `.clock-label`, `.digital-time`, `.digital-date`.
 
-- Angular 17+
-- TypeScript 5.0+
+## Performance and SSR
 
-## 📄 License
+- All clocks on a page share one animation loop and one per-second timer, outside Angular's zone.
+- Clocks outside the viewport stop animating and catch up when visible again.
+- `hands.smooth: false` renders once per second, the lightest option for dashboards with many clocks.
+- Server rendering outputs a static clock; it starts ticking after hydration.
+
+## For AI assistants
+
+A compact, plain-text guide with every design, the hand styles, the design guide and the full API is at **[/llms.txt](https://craftedcode-dev.github.io/ngx-analog-clock/llms.txt)**. Point your assistant to it, or tell it:
+
+> Use @craftedcode-dev/ngx-analog-clock. Start from the design in llms.txt that matches the mood, copy its config and adjust it. Follow the design guide: one accent color, soft minute markers, hour hand shorter and wider than the minute hand, minute hand ≤ 0.72 when numerals are shown, and the suggested widths for the chosen hands.style.
+
+## Requirements
+
+Angular 17 or newer. See the [CHANGELOG](https://github.com/craftedcode-dev/ngx-analog-clock/blob/main/CHANGELOG.md) for what changed.
+
+## License
 
 MIT © 2025 [craftedcode-dev](https://github.com/craftedcode-dev)
