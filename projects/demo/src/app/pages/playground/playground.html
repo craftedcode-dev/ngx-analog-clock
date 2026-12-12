@@ -3,7 +3,7 @@
 	<aside class="pg-controls" aria-label="Clock settings">
 		<nav class="pg-tabs" role="tablist">
 			@for (item of tabs; track item.id) {
-				<button type="button" role="tab" [attr.aria-selected]="tab() === item.id" [class.active]="tab() === item.id" (click)="tab.set(item.id)">{{ item.label }}</button>
+				<button type="button" role="tab" [attr.aria-selected]="tab() === item.id" [class.active]="tab() === item.id" (click)="selectTab(item.id)">{{ item.label }}</button>
 			}
 		</nav>
 
@@ -257,7 +257,10 @@
 		<div class="pg-canvas" [class]="'pg-canvas pg-canvas-' + stage()">
 			<!-- [config] merges hands/display and keeps label/digitalDisplay once set, so recreate the clock on every change -->
 			@for (config of [preview()]; track config) {
-				<ngx-analog-clock [config]="config" />
+				<div class="pg-main" [style.--pg-size]="config.size ?? 200"
+					[style.--pg-extra]="config.digitalDisplay?.enabled ? (config.digitalDisplay?.showDate ? 62 : 42) : 0">
+					<ngx-analog-clock [config]="config" />
+				</div>
 			}
 			<div class="pg-small">
 				@for (small of smallPreviews(); track small.config) {

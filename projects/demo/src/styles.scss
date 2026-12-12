@@ -37,6 +37,15 @@
 html {
 	scroll-behavior: smooth;
 	scroll-padding-top: calc(var(--nav-h) + 16px);
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+
+	// Docs on small screens also has a sticky section bar under the nav
+	@media (max-width: 900px) {
+		&:has(.toc-mobile) {
+			scroll-padding-top: calc(var(--nav-h) + 68px);
+		}
+	}
 }
 
 body {
@@ -191,8 +200,16 @@ a {
 }
 
 // ---------- Code ----------
+// Code samples never widen their layout: long lines scroll inside the block.
+app-code {
+	display: block;
+	min-width: 0;
+	max-width: 100%;
+}
+
 .code {
 	position: relative;
+	max-width: 100%;
 	background: var(--code-bg);
 	border: 1px solid var(--code-bg);
 	border-radius: var(--radius-sm);
@@ -205,6 +222,16 @@ a {
 		padding: 16px 18px;
 		overflow-x: auto;
 		white-space: pre;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	@media (max-width: 640px) {
+		font-size: 12px;
+		line-height: 1.65;
+
+		pre {
+			padding: 14px;
+		}
 	}
 
 	.code-head {

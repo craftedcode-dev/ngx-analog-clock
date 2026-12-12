@@ -662,3 +662,96 @@
 		}
 	}
 }
+
+// ============================================================
+// Phones: the preview stays pinned under the nav while you
+// scroll the controls, so every change is visible right away.
+// ============================================================
+@media (max-width: 760px) {
+	.pg {
+		--pg-toolbar-h: 52px;
+		--pg-canvas-h: 212px;
+		--pg-pinned: 184;
+	}
+
+	.pg-stage {
+		position: sticky;
+		top: var(--nav-h);
+		z-index: 20;
+		box-shadow: 0 8px 20px -14px rgba(15, 15, 30, 0.25);
+	}
+
+	// One swipeable toolbar row
+	.pg-toolbar {
+		flex-wrap: nowrap;
+		gap: 6px;
+		padding: 8px 12px;
+		overflow-x: auto;
+		scrollbar-width: none;
+
+		&::-webkit-scrollbar {
+			display: none;
+		}
+	}
+
+	.pg-toolbar-group {
+		flex: none;
+	}
+
+	.pg-origin {
+		display: none;
+	}
+
+	.pg-canvas {
+		flex: none;
+		height: var(--pg-canvas-h);
+		overflow: hidden;
+		min-height: 0;
+		padding: 12px;
+		gap: 0;
+	}
+
+	// Fit any clock size into the pinned preview. The digital readout
+	// below the dial adds height (--pg-extra), so it counts too.
+	.pg-main {
+		display: grid;
+		place-items: center;
+		zoom: min(1, calc(var(--pg-pinned) / (var(--pg-size) + var(--pg-extra, 0))));
+	}
+
+	.pg-small {
+		display: none;
+	}
+
+	// Tabs stick right under the pinned preview
+	.pg-toolbar {
+		height: var(--pg-toolbar-h);
+	}
+
+	.pg-tabs {
+		position: sticky;
+		top: calc(var(--nav-h) + var(--pg-toolbar-h) + var(--pg-canvas-h));
+		z-index: 19;
+		background: var(--surface);
+	}
+
+	.pg-panel {
+		padding: 4px 16px 24px;
+	}
+
+	.pg-output {
+		padding: 14px 16px 24px;
+
+		.code pre {
+			max-height: none;
+		}
+	}
+}
+
+// Short phones (and landscape): smaller pinned preview
+@media (max-width: 760px) and (max-height: 700px) {
+	.pg {
+		--pg-canvas-h: 168px;
+		--pg-pinned: 144;
+	}
+}

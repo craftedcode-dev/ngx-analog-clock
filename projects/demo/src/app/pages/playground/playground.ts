@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { AnalogClockComponent, AnalogClockConfig, ClockMarkers, HandStyle } from 'ngx-analog-clock';
 import { ClockConfigService } from '../../services/clock-config.service';
 import { HAND_STYLE_OPTIONS } from '../../configs/hand-styles';
@@ -40,6 +40,7 @@ const titleCase = (name: string) => name.replace(/([A-Z])/g, ' $1').replace(/^./
 })
 export class Playground {
 	private readonly clockService = inject(ClockConfigService);
+	private readonly host = inject(ElementRef<HTMLElement>);
 
 	readonly tabs: { id: Tab; label: string }[] = [
 		{ id: 'start', label: 'Start' },
@@ -49,6 +50,23 @@ export class Playground {
 		{ id: 'extras', label: 'Extras' }
 	];
 	readonly tab = signal<Tab>('start');
+
+	/** Switch tabs and show the new tab from its first option. */
+	selectTab(id: Tab): void {
+		this.tab.set(id);
+		const root = this.host.nativeElement as HTMLElement;
+		const panel = root.querySelector('.pg-panel') as HTMLElement | null;
+		const tabs = root.querySelector('.pg-tabs') as HTMLElement | null;
+		if (!panel || !tabs) return;
+
+		// Desktop: the panel scrolls on its own
+		panel.scrollTop = 0;
+
+		// Phones: the page scrolls. If the panel start is hidden under the
+		// pinned preview and tabs, bring it back right under the tabs.
+		const hidden = tabs.getBoundingClientRect().bottom - panel.getBoundingClientRect().top;
+		if (hidden > 0) window.scrollTo({ top: window.scrollY - hidden });
+	}
 
 	// ---------- State ----------
 	readonly config = signal<AnalogClockConfig>(START);
@@ -158,7 +176,8 @@ export class Playground {
 		effect(() => {
 			const hash = `#c=${encodeConfig(this.config())}`;
 			clearTimeout(timer);
-			timer = setTimeout(() => history.replaceState(history.state, '', hash), 250);
+			// Full path: a bare '#…' resolves against <base href> and would point at the home page
+			timer = setTimeout(() => history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`), 250);
 		});
 		inject(DestroyRef).onDestroy(() => clearTimeout(timer));
 	}

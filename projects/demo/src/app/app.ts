@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -15,6 +15,11 @@ export class AppComponent implements OnInit {
   isMenuOpen = false;
 
   constructor(private router: Router) {}
+
+  @HostListener('document:keydown.escape')
+  closeMenu() {
+    this.isMenuOpen = false;
+  }
 
   ngOnInit() {
     this.router.events

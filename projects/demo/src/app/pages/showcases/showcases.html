@@ -12,7 +12,7 @@
 <nav class="sc-filters" aria-label="Filter showcases">
 	<div class="container chips">
 		@for (item of filters; track item.id) {
-			<button type="button" class="chip" [class.active]="filter() === item.id" (click)="filter.set(item.id)">{{ item.label }}</button>
+			<button #chip type="button" class="chip" [class.active]="filter() === item.id" (click)="selectFilter(item.id, chip)">{{ item.label }}</button>
 		}
 	</div>
 </nav>

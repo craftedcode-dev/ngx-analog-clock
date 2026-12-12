@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, effect, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { AnalogClockComponent, AnalogClockConfig } from 'ngx-analog-clock';
 import { DESIGNS, DesignName } from '../../configs/designs';
@@ -51,12 +51,25 @@ export class Docs implements AfterViewInit, OnDestroy {
 
 	readonly active = signal('install');
 
+	constructor() {
+		// Keep the active chip of the mobile section bar in view (horizontal scroll only)
+		effect(() => {
+			const id = this.active();
+			const track = this.host.nativeElement.querySelector('.toc-track') as HTMLElement | null;
+			const chip = track?.querySelector(`[data-id="${id}"]`) as HTMLElement | null;
+			if (!track || !chip || track.offsetParent === null) return;
+			const left = chip.offsetLeft - (track.clientWidth - chip.offsetWidth) / 2;
+			track.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+		});
+	}
+
 	// ---------- Code samples ----------
 	readonly code = {
 		install: `npm install @craftedcode-dev/ngx-analog-clock`,
 		first: `
 import { Component } from '@angular/core';
-import { AnalogClockComponent } from '@craftedcode-dev/ngx-analog-clock';
+import { AnalogClockComponent }
+  from '@craftedcode-dev/ngx-analog-clock';
 
 @Component({
   selector: 'app-root',
@@ -65,7 +78,8 @@ import { AnalogClockComponent } from '@craftedcode-dev/ngx-analog-clock';
 })
 export class App {}`,
 		configure: `
-import { AnalogClockConfig } from '@craftedcode-dev/ngx-analog-clock';
+import { AnalogClockConfig }
+  from '@craftedcode-dev/ngx-analog-clock';
 
 clock: AnalogClockConfig = {
   size: 240,
@@ -77,9 +91,14 @@ clock: AnalogClockConfig = {
 
 // template
 <ngx-analog-clock [config]="clock" />`,
-		inputs: `<ngx-analog-clock [size]="160" theme="dark" timezone="Asia/Tokyo" />`,
+		inputs: `
+<ngx-analog-clock
+  [size]="160"
+  theme="dark"
+  timezone="Asia/Tokyo" />`,
 		designs: `
-import { AnalogClockConfig } from '@craftedcode-dev/ngx-analog-clock';
+import { AnalogClockConfig }
+  from '@craftedcode-dev/ngx-analog-clock';
 
 // 1. Click a design below: its config is copied
 // 2. Paste it into your component
@@ -90,12 +109,20 @@ clock: AnalogClockConfig = {
 };
 
 // 3. Add your own size, timezone or tweaks
-clock: AnalogClockConfig = { ...pasted, size: 300, timezone: 'Europe/Paris' };`,
+clock: AnalogClockConfig = {
+  ...pasted,
+  size: 300,
+  timezone: 'Europe/Paris'
+};`,
 		recipe: `
-// 1. Mood: calm, premium, dark  →  deep navy radial dial
-// 2. One accent: warm gold for hands, markers and bezel
-// 3. Hierarchy: short wide hour, long slimmer minute, hairline second
-// 4. Markers: dots, minute dots hidden; no numerals (leaf hands are the focus)
+// 1. Mood: calm, premium, dark
+//    → deep navy radial dial
+// 2. One accent: warm gold
+//    → hands, markers and bezel
+// 3. Hierarchy: short wide hour,
+//    long slimmer minute, hairline second
+// 4. Markers: dots, minute dots hidden,
+//    no numerals (the leaf hands are the focus)
 const midnightGold: AnalogClockConfig = {
   theme: 'custom',
   hands: {
@@ -104,38 +131,77 @@ const midnightGold: AnalogClockConfig = {
     minute: { length: 0.78, width: 6 },
     second: { length: 0.86, width: 1.5 }
   },
-  display: { markers: 'dots', hourMarkerWidth: 3, minuteMarkerWidth: 0, showBorder: true, borderWidth: 3 },
+  display: {
+    markers: 'dots',
+    hourMarkerWidth: 3,
+    minuteMarkerWidth: 0,
+    showBorder: true,
+    borderWidth: 3
+  },
   customColors: {
-    backgroundGradient: { type: 'radial', start: '#1d2f55', end: '#0a1428' },
+    backgroundGradient: {
+      type: 'radial',
+      start: '#1d2f55',
+      end: '#0a1428'
+    },
     border: '#c9a959',
-    hands: { hour: '#e3c77a', minute: '#e3c77a', second: '#e3c77a' },
+    hands: {
+      hour: '#e3c77a',
+      minute: '#e3c77a',
+      second: '#e3c77a'
+    },
     markers: { hour: '#e3c77a' },
     center: { dot: '#e3c77a' }
   }
 };`,
 		timezones: `
-<ngx-analog-clock [config]="{ timezone: 'America/New_York', label: { text: 'New York' } }" />
-<ngx-analog-clock [config]="{ timezone: 'Europe/Belgrade', label: { text: 'Belgrade' } }" />
-<ngx-analog-clock [config]="{ timezone: 'Asia/Tokyo', label: { text: 'Tokyo' } }" />`,
+<ngx-analog-clock [config]="{
+  timezone: 'America/New_York',
+  label: { text: 'New York' }
+}" />
+<ngx-analog-clock [config]="{
+  timezone: 'Europe/Belgrade',
+  label: { text: 'Belgrade' }
+}" />
+<ngx-analog-clock [config]="{
+  timezone: 'Asia/Tokyo',
+  label: { text: 'Tokyo' }
+}" />`,
 		fixedTime: `
-// Show a fixed time: the hands stay where you put them
-clock = { size: 200, time: new Date(2024, 0, 1, 10, 9, 30) };
+// Show a fixed time: the hands stay put
+clock = {
+  size: 200,
+  time: new Date(2024, 0, 1, 10, 9, 30)
+};
 
-// Countdown: pass a new Date whenever the value changes
+// Countdown: pass a new Date on every change
 remaining = 25 * 60;
 timer = setInterval(() => {
   this.remaining--;
-  this.clock = { ...this.clock, time: new Date(0, 0, 0, 0, Math.floor(this.remaining / 60), this.remaining % 60) };
+  const min = Math.floor(this.remaining / 60);
+  const sec = this.remaining % 60;
+  this.clock = {
+    ...this.clock,
+    time: new Date(0, 0, 0, 0, min, sec)
+  };
 }, 1000);`,
 		switching: `
-<!-- a new config object creates a new clock, so nothing carries over from the previous design -->
+<!-- a new config object creates a new clock,
+     so nothing carries over from the
+     previous design -->
 @for (config of [clock]; track config) {
   <ngx-analog-clock [config]="config" />
 }`,
-		events: `<ngx-analog-clock (tick)="onTick($event)" (hourChange)="onHour($event)" />`,
+		events: `
+<ngx-analog-clock
+  (tick)="onTick($event)"
+  (hourChange)="onHour($event)" />`,
 		styling: `
 // customClass is added to the clock container
-clock = { display: { markers: 'lines-numbers' }, customClass: 'serif-clock' };
+clock = {
+  display: { markers: 'lines-numbers' },
+  customClass: 'serif-clock'
+};
 
 /* global styles.scss */
 .serif-clock .hour-number {

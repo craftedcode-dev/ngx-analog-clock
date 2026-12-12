@@ -10,6 +10,17 @@
 		}
 	</aside>
 
+	<!-- Phones and tablets: the sidebar becomes a sticky, swipeable section bar -->
+	<nav class="toc-mobile" aria-label="Sections">
+		<div class="toc-track">
+			@for (group of nav; track group.group) {
+				@for (item of group.items; track item.id) {
+					<button type="button" class="toc-chip" [class.active]="active() === item.id" [attr.data-id]="item.id" (click)="scrollTo(item.id)">{{ item.label }}</button>
+				}
+			}
+		</div>
+	</nav>
+
 	<article class="content">
 		<header class="intro">
 			<span class="eyebrow">Documentation</span>

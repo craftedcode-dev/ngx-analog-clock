@@ -24,6 +24,8 @@
 }
 
 .sc-body {
+	// Tall enough that a filtered section can always scroll up under the filters
+	min-height: calc(100vh - var(--nav-h) - 60px);
 	padding-bottom: 80px;
 }
 
@@ -133,7 +135,7 @@
 	align-items: center;
 
 	@media (max-width: 800px) {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 }
 
@@ -218,7 +220,7 @@
 	overflow: auto;
 
 	@media (max-width: 760px) {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.sc-dialog-clock {
@@ -236,4 +238,139 @@
 	border-top: 1px solid var(--border);
 	font-size: 13px;
 	color: var(--text-muted);
+}
+
+// ============================================================
+// Phones
+// ============================================================
+@media (max-width: 600px) {
+	.sc-hero {
+		padding: 36px 0 20px;
+	}
+
+	// One swipeable row of filters instead of a two-line sticky block
+	.sc-filters {
+		padding: 10px 0;
+
+		.chips {
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			scrollbar-width: none;
+			-webkit-overflow-scrolling: touch;
+
+			&::-webkit-scrollbar {
+				display: none;
+			}
+		}
+
+		.chip {
+			flex: none;
+			white-space: nowrap;
+		}
+	}
+
+	.sc-section {
+		padding-top: 36px;
+	}
+
+	.sc-head h2 {
+		font-size: 21px;
+	}
+
+	// Two compact cards per row; the clock is scaled down as a whole
+	.sc-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+	}
+
+	.sc-card:hover {
+		transform: none;
+	}
+
+	.sc-stage {
+		height: 150px;
+
+		ngx-analog-clock {
+			zoom: 0.6;
+		}
+	}
+
+	.sc-meta {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 8px;
+		padding: 10px;
+
+		h3 {
+			font-size: 14px;
+		}
+
+		span {
+			font-size: 11px;
+		}
+	}
+
+	.sc-actions {
+		.btn {
+			flex: 1;
+			justify-content: center;
+			padding: 0 6px;
+		}
+
+		.icon {
+			flex: 0 0 38px;
+		}
+	}
+
+	.sc-live-clock {
+		padding: 22px 0;
+	}
+
+	// Code dialog becomes a bottom sheet
+	.sc-overlay {
+		place-items: end stretch;
+		padding: 0;
+	}
+
+	.sc-dialog {
+		width: 100%;
+		max-height: 92vh;
+		max-height: 92dvh;
+		border-radius: 18px 18px 0 0;
+	}
+
+	.sc-dialog-head,
+	.sc-dialog-foot {
+		padding: 14px 16px;
+	}
+
+	.sc-dialog-body {
+		gap: 14px;
+		padding: 16px;
+
+		.sc-dialog-clock {
+			position: static;
+			height: 200px;
+
+			ngx-analog-clock {
+				zoom: 0.75;
+			}
+		}
+	}
+
+	.sc-dialog-foot {
+		flex-direction: column;
+		align-items: stretch;
+		padding-bottom: calc(14px + env(safe-area-inset-bottom));
+
+		.btn {
+			justify-content: center;
+		}
+	}
+}
+
+@media (max-width: 360px) {
+	.sc-stage ngx-analog-clock {
+		zoom: 0.52;
+	}
 }

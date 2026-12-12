@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AnalogClockComponent, AnalogClockConfig } from 'ngx-analog-clock';
 import { ClockConfigService } from '../../services/clock-config.service';
@@ -26,6 +26,7 @@ const VINTAGE_CSS = `
 export class Showcases {
 	private readonly clockService = inject(ClockConfigService);
 	private readonly router = inject(Router);
+	private readonly host = inject(ElementRef<HTMLElement>);
 
 	private readonly sections: ShowcaseSection[] = [
 		{
@@ -103,6 +104,28 @@ export class Showcases {
 		{ id: 'custom-time', label: 'Custom time' }
 	];
 	readonly filter = signal('all');
+
+	/** Apply a filter and bring its section to the top, right under the sticky filter bar. */
+	selectFilter(id: string, chip: HTMLElement): void {
+		this.filter.set(id);
+
+		// Keep the chosen chip visible in the swipeable bar on phones
+		const bar = chip.parentElement;
+		if (bar && bar.scrollWidth > bar.clientWidth) {
+			bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
+		}
+
+		// Wait one frame for the filtered sections to render, then scroll to them
+		requestAnimationFrame(() => {
+			const root = this.host.nativeElement as HTMLElement;
+			const body = root.querySelector('.sc-body') as HTMLElement | null;
+			const filters = root.querySelector('.sc-filters') as HTMLElement | null;
+			if (!body || !filters) return;
+			const stickyTop = parseFloat(getComputedStyle(filters).top) || 0;
+			const top = body.getBoundingClientRect().top + window.scrollY - stickyTop - filters.offsetHeight;
+			window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+		});
+	}
 
 	private readonly allSections = this.sections.map(section => ({ ...section, cards: section.items.map(item => this.toCard(item)) }));
 	readonly visibleSections = computed(() => {
