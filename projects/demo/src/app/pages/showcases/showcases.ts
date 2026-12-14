@@ -160,14 +160,14 @@ export class Showcases {
 			theme: 'custom',
 			hands: {
 				hour: { show: false },
-				minute: { show: true, length: 0.55, width: 3 },
+				minute: { show: false },
 				second: { show: true, length: 0.86, width: 2 },
 				smooth: false
 			},
 			display: { markers: 'lines', hourMarkerWidth: 2, minuteMarkerWidth: 1, showInnerRing: true },
 			customColors: {
 				background: '#ffffff',
-				hands: { minute: '#18181b', second: '#7c3aed' },
+				hands: { second: '#7c3aed' },
 				markers: { hour: '#18181b', minute: 'rgba(24,24,27,0.25)' },
 				center: { dot: '#7c3aed' },
 				innerRing: 'rgba(24,24,27,0.08)',
