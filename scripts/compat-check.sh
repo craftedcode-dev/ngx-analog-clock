@@ -25,6 +25,22 @@ npx -y "@angular/cli@$MAJOR" new app --minimal --skip-git --style=css --routing=
 cd app
 npm install "$WORK/$TARBALL" > install.log 2>&1 || { cat install.log; exit 1; }
 
+# Newer Angular patch releases require the server entry to pass its BootstrapContext to
+# bootstrapApplication, but some CLI templates (seen with CLI 20.3) still generate the old form.
+# Such an app fails to prerender with NG0401 even without the library, so the entry is updated.
+if [ -f src/main.server.ts ] && ! grep -q 'BootstrapContext' src/main.server.ts \
+	&& grep -rqs 'BootstrapContext' node_modules/@angular/platform-browser --include='*.d.ts'; then
+	node -e "
+		const fs = require('fs');
+		const file = 'src/main.server.ts';
+		const source = fs.readFileSync(file, 'utf8')
+			.replace('import { bootstrapApplication }', 'import { bootstrapApplication, BootstrapContext }')
+			.replace(/\(\) => bootstrapApplication\((\w+), config\)/, '(context: BootstrapContext) => bootstrapApplication(\$1, config, context)');
+		fs.writeFileSync(file, source);
+	"
+	grep -q 'config, context' src/main.server.ts || { echo "FAIL: could not add BootstrapContext to src/main.server.ts"; exit 1; }
+fi
+
 # Angular 20+ names the root component app.ts / App, older versions app.component.ts / AppComponent
 if [ -f src/app/app.ts ]; then FILE=src/app/app.ts; CLASS=App; else FILE=src/app/app.component.ts; CLASS=AppComponent; fi
 rm -f src/app/app.html src/app/app.css src/app/app.component.html src/app/app.component.css

@@ -1,10 +1,9 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
+    "rootDir": "./src",
     "outDir": "../../out-tsc/spec",
-    "types": ["jasmine", "node"]
+    "types": ["vitest/globals"]
   },
-  "include": [
-    "src/**/*.spec.ts"
-  ]
+  "include": ["src/**/*.spec.ts"]
 }

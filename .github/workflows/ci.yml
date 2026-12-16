@@ -2,63 +2,73 @@ name: CI
 
 on:
   push:
-    branches: [ main, develop, 'feature/**', 'fix/**' ]
+    branches: [main, develop, 'feature/**', 'fix/**']
   pull_request:
-    branches: [ main, develop ]
+    branches: [main, develop]
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
 
-    - name: Setup Node.js
-      uses: actions/setup-node@v5
-      with:
-        node-version: '22'
-        cache: 'npm'
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
 
-    - name: Install dependencies
-      run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-    - name: Run tests
-      run: npm run test:ci
+      - name: Lint
+        run: npm run lint
 
-    - name: Build library
-      run: npm run build:lib
+      - name: Check formatting
+        run: npm run format:check
 
-    # The demo imports the library from dist, so it is tested after the library build
-    - name: Run demo tests
-      run: npm run test:demo
+      # Tests run in a real browser (Vitest browser mode)
+      - name: Install browser for tests
+        run: npx playwright install --with-deps chromium
 
-    - name: Upload library build
-      uses: actions/upload-artifact@v6
-      with:
-        name: library
-        path: dist/ngx-analog-clock
+      - name: Run tests
+        run: npm run test:ci
+
+      - name: Build library
+        run: npm run build:lib
+
+      # The demo imports the library from dist, so it is tested after the library build
+      - name: Run demo tests
+        run: npm run test:demo
+
+      - name: Upload library build
+        uses: actions/upload-artifact@v6
+        with:
+          name: library
+          path: dist/ngx-analog-clock
 
   build:
     runs-on: ubuntu-latest
     needs: test
 
     steps:
-    - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
 
-    - name: Setup Node.js
-      uses: actions/setup-node@v5
-      with:
-        node-version: '22'
-        cache: 'npm'
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
 
-    - name: Install dependencies
-      run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-    - name: Build library first
-      run: npm run build:lib
+      - name: Build library first
+        run: npm run build:lib
 
-    - name: Build demo
-      run: npm run build:demo
+      - name: Build demo
+        run: npm run build:demo
 
   # The package supports Angular >=17: install the built library into a fresh app of every
   # major version and check that it builds and renders on the server (prerender).
@@ -84,18 +94,18 @@ jobs:
 
     name: Angular ${{ matrix.angular }}
     steps:
-    - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
 
-    - name: Setup Node.js
-      uses: actions/setup-node@v5
-      with:
-        node-version: ${{ matrix.node }}
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
 
-    - name: Download library build
-      uses: actions/download-artifact@v7
-      with:
-        name: library
-        path: dist/ngx-analog-clock
+      - name: Download library build
+        uses: actions/download-artifact@v7
+        with:
+          name: library
+          path: dist/ngx-analog-clock
 
-    - name: Check Angular ${{ matrix.angular }}
-      run: bash scripts/compat-check.sh ${{ matrix.angular }}
+      - name: Check Angular ${{ matrix.angular }}
+        run: bash scripts/compat-check.sh ${{ matrix.angular }}
