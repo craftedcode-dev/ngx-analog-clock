@@ -3,7 +3,7 @@
 All notable changes to `@craftedcode-dev/ngx-analog-clock` are documented here.
 The package follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-16
 
 Fully backward compatible: the API, inputs, outputs, defaults, the timing of the outputs and the
 appearance of existing configurations are unchanged.
