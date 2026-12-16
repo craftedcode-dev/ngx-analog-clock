@@ -145,7 +145,7 @@ Selector `ngx-analog-clock`, component `AnalogClockComponent`. Exported types: `
 
 | Input | Type | Default | Description |
 |-------|------|---------|-------------|
-| `config` | `Partial<AnalogClockConfig>` | — | All options in one object. When it changes, `hands` and `display` are merged with the previous values; other keys replace them. |
+| `config` | `Partial<AnalogClockConfig>` | — | All options in one object. When it changes, `hands` and `display` are merged with the previous values; other keys replace them. A key that is left out or `undefined` keeps its value; to remove an option, use its own input (e.g. `[time]="undefined"` returns to the live clock). |
 | `size` | `number` | `200` | Width and height in px. Minimum 100. |
 | `theme` | `'light' \| 'dark' \| 'custom'` | `'light'` | Base colors. Use `'custom'` when you set your own background. |
 | `timezone` | `string` | `'local'` | IANA name, e.g. `'Europe/Belgrade'`. An invalid name logs an error and falls back to local time. |
@@ -156,12 +156,14 @@ Selector `ngx-analog-clock`, component `AnalogClockComponent`. Exported types: `
 | `label` | `LabelConfig` | — | Text shown on the dial. |
 | `digitalDisplay` | `DigitalDisplayConfig` | — | Digital time and date under the clock. |
 | `customClass` | `string` | — | CSS class added to the clock container. |
+| `ariaLabel` | `string` | `'Current time: {time}'` | Text for screen readers. `{time}` is replaced by the displayed time, e.g. `'Trenutno vreme: {time}'` or `'Stopwatch: {time}'`. |
+| `responsive` | `boolean` | `false` | Scale the clock as a whole: drawn as designed for 200 px and scaled to `size`, so everything keeps its proportions. Shrinks when the container is narrower. |
 
 ### Outputs
 
 | Output | Payload | When |
 |--------|---------|------|
-| `tick` | `Date` | Every second with the displayed time; with a fixed `time`, whenever it changes. |
+| `tick` | `Date` | Every second with the displayed time; with a fixed `time`, whenever it changes. With a `timezone`, the Date carries that zone's time in its local fields (`getHours()` etc.), so it is not the real instant. |
 | `hourChange` | `number` (0–23) | When the hour changes, and once on start. |
 
 ### `hands`
@@ -170,6 +172,7 @@ Selector `ngx-analog-clock`, component `AnalogClockComponent`. Exported types: `
 |--------|------|---------|-------------|
 | `style` | `HandStyle` | `'classic'` | Shape of all three hands, see [Hand styles](#hand-styles). |
 | `smooth` | `boolean` | `true` | Sweep continuously. `false` ticks once per second. |
+| `secondMotion` | `'smooth' \| 'step' \| 'glide' \| 'bounce'` | follows `smooth` | How the second hand moves: `'smooth'` glides, `'step'` jumps once per second, `'glide'` rests on each second and travels softly to the next one, `'bounce'` jumps and swings briefly like a quartz wall clock. The hour and minute hands keep following `smooth`. |
 | `hour.length` / `minute.length` / `second.length` | `number` (0–1) | `0.55` / `0.7` / `0.8` | Tip position as a share of the radius. |
 | `hour.width` | `number` (2–15) | `6` | Width in px. Shaped styles scale with it. |
 | `minute.width` | `number` (1–10) | `6` | |
@@ -247,6 +250,16 @@ timer = setInterval(() => {
 <ngx-analog-clock [time]="time" [config]="clock" />
 ```
 
+### Small screens
+
+By default a clock has a fixed `size`, and hand widths, marker widths and numeral sizes are plain pixels: a design tuned for 200 px looks heavier at 100 px and lighter at 400 px.
+
+With `responsive: true` the clock is drawn as designed for 200 px and scaled as a whole to `size`. Hands, markers, numerals and the digital readout keep their proportions at any size, the clock may be smaller than 100 px, and it shrinks to its container when there is less room, e.g. on a phone. It never grows beyond `size`.
+
+```typescript
+clock: AnalogClockConfig = { size: 320, responsive: true };
+```
+
 ### Custom fonts and CSS
 
 ```typescript
@@ -265,6 +278,7 @@ Useful class names: `.hour-number`, `.clock-label`, `.digital-time`, `.digital-d
 ## Performance and SSR
 
 - All clocks on a page share one animation loop and one per-second timer, outside Angular's zone.
+- Smooth hands are moved by writing to the SVG directly. An animation frame never runs change detection, in zone-based and zoneless apps alike; the template renders once per second.
 - Clocks outside the viewport stop animating and catch up when visible again.
 - `hands.smooth: false` renders once per second, the lightest option for dashboards with many clocks.
 - Server rendering outputs a static clock; it starts ticking after hydration.

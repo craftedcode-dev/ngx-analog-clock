@@ -13,8 +13,20 @@ import { HandStyle } from './analog-clock.interface';
  * line/spill/glow/halo/core/glare/track are stroked.
  */
 export type HandPartKind =
-	| 'body' | 'accent' | 'lume' | 'lumeglow' | 'shade' | 'sheen' | 'glass'
-	| 'line' | 'spill' | 'glow' | 'halo' | 'core' | 'glare' | 'track';
+	| 'body'
+	| 'accent'
+	| 'lume'
+	| 'lumeglow'
+	| 'shade'
+	| 'sheen'
+	| 'glass'
+	| 'line'
+	| 'spill'
+	| 'glow'
+	| 'halo'
+	| 'core'
+	| 'glare'
+	| 'track';
 
 /** Blur filters defined in the component template */
 export type HandPartFilter = 'bloom' | 'glow' | 'halo';
@@ -53,7 +65,14 @@ function circle(cx: number, cy: number, r: number): string {
 }
 
 function mirror(half: [number, number][]): [number, number][] {
-	return [...half, ...half.slice().reverse().filter(([x]) => x !== 0).map(([x, y]) => [-x, y] as [number, number])];
+	return [
+		...half,
+		...half
+			.slice()
+			.reverse()
+			.filter(([x]) => x !== 0)
+			.map(([x, y]) => [-x, y] as [number, number]),
+	];
 }
 
 const body = (d: string): HandPart => ({ d, kind: 'body' });
@@ -63,21 +82,27 @@ const line = (d: string, strokeWidth: number): HandPart => ({ d, kind: 'line', s
 /** Lume inlay with a soft glow under it, so it reads as luminous on dark dials */
 const glowingLume = (...paths: string[]): HandPart[] => [
 	...paths.map((d): HandPart => ({ d, kind: 'lumeglow', filter: 'halo' })),
-	...paths.map((d): HandPart => ({ d, kind: 'lume' }))
+	...paths.map((d): HandPart => ({ d, kind: 'lume' })),
 ];
 
 /** Vertical pill from y1 (bottom) to y2 (top) with half-width r */
 function pill(y1: number, y2: number, r: number): string {
 	const bottom = Math.max(y1 - r, y2 + r);
 	const top = y2 + r;
-	return `M${r2(-r)} ${r2(bottom)} L${r2(-r)} ${r2(top)} A${r2(r)} ${r2(r)} 0 0 1 ${r2(r)} ${r2(top)} ` +
-		`L${r2(r)} ${r2(bottom)} A${r2(r)} ${r2(r)} 0 0 1 ${r2(-r)} ${r2(bottom)} Z`;
+	return (
+		`M${r2(-r)} ${r2(bottom)} L${r2(-r)} ${r2(top)} A${r2(r)} ${r2(r)} 0 0 1 ${r2(r)} ${r2(top)} ` +
+		`L${r2(r)} ${r2(bottom)} A${r2(r)} ${r2(r)} 0 0 1 ${r2(-r)} ${r2(bottom)} Z`
+	);
 }
 
 /** Frosted-glass pill with a crisp edge and a glare line */
 const glassPill = (y1: number, y2: number, r: number, edge: number): HandPart[] => [
 	{ d: pill(y1, y2, r), kind: 'glass', strokeWidth: r2(edge) },
-	{ d: `M${r2(-0.4 * r)} ${r2(Math.max(y1 - r, y2 + r))} L${r2(-0.4 * r)} ${r2(y2 + r)}`, kind: 'glare', strokeWidth: r2(Math.max(0.5, 0.25 * r)) }
+	{
+		d: `M${r2(-0.4 * r)} ${r2(Math.max(y1 - r, y2 + r))} L${r2(-0.4 * r)} ${r2(y2 + r)}`,
+		kind: 'glare',
+		strokeWidth: r2(Math.max(0.5, 0.25 * r)),
+	},
 ];
 
 /** `count` round-capped dashes between y = from and y = to (to is above from) */
@@ -96,7 +121,7 @@ function segments(from: number, to: number, count: number, stroke: number, gap: 
 
 /** Arc of radius r from 12 o'clock (in the hand's rotated frame) clockwise to the hand */
 function progressArc(r: number, angle: number): string {
-	const a = (angle % 360) * Math.PI / 180;
+	const a = ((angle % 360) * Math.PI) / 180;
 	const large = angle % 360 > 180 ? 1 : 0;
 	return `M${r2(-r * Math.sin(a))} ${r2(-r * Math.cos(a))} A${r2(r)} ${r2(r)} 0 ${large} 1 0 ${r2(-r)}`;
 }
@@ -105,7 +130,7 @@ function progressArc(r: number, angle: number): string {
 const arcHand = (r: number, stroke: number, angle: number): HandPart[] => [
 	{ d: circle(0, 0, r), kind: 'track', strokeWidth: r2(stroke) },
 	line(progressArc(r, angle), stroke),
-	body(circle(0, -r, stroke * 0.85))
+	body(circle(0, -r, stroke * 0.85)),
 ];
 
 /**
@@ -117,37 +142,67 @@ const neonTube = (d: string, tube: number): HandPart[] => [
 	{ d, kind: 'glow', strokeWidth: r2(tube * 2.4), filter: 'glow' },
 	{ d, kind: 'halo', strokeWidth: r2(tube * 1.5), filter: 'halo' },
 	line(d, tube),
-	{ d, kind: 'core', strokeWidth: r2(Math.max(0.5, tube * 0.3)) }
+	{ d, kind: 'core', strokeWidth: r2(Math.max(0.5, tube * 0.3)) },
 ];
 
 // Hour and minute hands. `L` is the length in px, `w` the configured width in px.
 const MAIN_SHAPES: Record<ShapedHandStyle, MainShape> = {
-	sword: (L, w) => [body(poly([
-		[-0.3 * w, 0.1 * L], [-0.8 * w, -0.12 * L], [0, -L], [0.8 * w, -0.12 * L], [0.3 * w, 0.1 * L]
-	]))],
+	sword: (L, w) => [
+		body(
+			poly([
+				[-0.3 * w, 0.1 * L],
+				[-0.8 * w, -0.12 * L],
+				[0, -L],
+				[0.8 * w, -0.12 * L],
+				[0.3 * w, 0.1 * L],
+			]),
+		),
+	],
 
 	leaf: (L, w) => [
 		body(
 			`M0 ${r2(0.12 * L)} ` +
-			`C${r2(0.45 * w)} ${r2(0.1 * L)} ${r2(0.2 * w)} ${r2(-0.08 * L)} ${r2(0.3 * w)} ${r2(-0.16 * L)} ` +
-			`C${r2(1.25 * w)} ${r2(-0.36 * L)} ${r2(0.75 * w)} ${r2(-0.78 * L)} 0 ${r2(-L)} ` +
-			`C${r2(-0.75 * w)} ${r2(-0.78 * L)} ${r2(-1.25 * w)} ${r2(-0.36 * L)} ${r2(-0.3 * w)} ${r2(-0.16 * L)} ` +
-			`C${r2(-0.2 * w)} ${r2(-0.08 * L)} ${r2(-0.45 * w)} ${r2(0.1 * L)} 0 ${r2(0.12 * L)} Z`
+				`C${r2(0.45 * w)} ${r2(0.1 * L)} ${r2(0.2 * w)} ${r2(-0.08 * L)} ${r2(0.3 * w)} ${r2(-0.16 * L)} ` +
+				`C${r2(1.25 * w)} ${r2(-0.36 * L)} ${r2(0.75 * w)} ${r2(-0.78 * L)} 0 ${r2(-L)} ` +
+				`C${r2(-0.75 * w)} ${r2(-0.78 * L)} ${r2(-1.25 * w)} ${r2(-0.36 * L)} ${r2(-0.3 * w)} ${r2(-0.16 * L)} ` +
+				`C${r2(-0.2 * w)} ${r2(-0.08 * L)} ${r2(-0.45 * w)} ${r2(0.1 * L)} 0 ${r2(0.12 * L)} Z`,
 		),
-		{ d: `M0 ${r2(-0.18 * L)} L0 ${r2(-0.9 * L)}`, kind: 'glare', strokeWidth: r2(Math.max(0.5, 0.14 * w)) }
+		{ d: `M0 ${r2(-0.18 * L)} L0 ${r2(-0.9 * L)}`, kind: 'glare', strokeWidth: r2(Math.max(0.5, 0.14 * w)) },
 	],
 
-	arrow: (L, w) => [body(poly(mirror([
-		[0, -L], [0.9 * w, -0.7 * L], [0.25 * w, -0.72 * L], [0.25 * w, 0.1 * L]
-	])))],
+	arrow: (L, w) => [
+		body(
+			poly(
+				mirror([
+					[0, -L],
+					[0.9 * w, -0.7 * L],
+					[0.25 * w, -0.72 * L],
+					[0.25 * w, 0.1 * L],
+				]),
+			),
+		),
+	],
 
 	pomme: (L, w) => {
 		const cy = -0.72 * L;
 		const outer = 0.95 * w;
 		return [
-			body(poly([[-0.25 * w, 0.1 * L], [-0.25 * w, cy + outer * 0.9], [0.25 * w, cy + outer * 0.9], [0.25 * w, 0.1 * L]])),
+			body(
+				poly([
+					[-0.25 * w, 0.1 * L],
+					[-0.25 * w, cy + outer * 0.9],
+					[0.25 * w, cy + outer * 0.9],
+					[0.25 * w, 0.1 * L],
+				]),
+			),
 			body(circle(0, cy, outer) + ' ' + circle(0, cy, 0.5 * w)),
-			body(poly([[-0.3 * w, cy - outer * 0.9], [0, -L], [0.3 * w, cy - outer * 0.9]]))
+			body(
+				poly([
+					[-0.3 * w, cy - outer * 0.9],
+					[0, -L],
+					[0.3 * w, cy - outer * 0.9],
+				]),
+			),
 		];
 	},
 
@@ -155,18 +210,50 @@ const MAIN_SHAPES: Record<ShapedHandStyle, MainShape> = {
 	diver: (L, w, hand) => {
 		if (hand === 'hour') {
 			return [
-				body(poly(mirror([[0, -L], [1.1 * w, -0.66 * L], [0.7 * w, -0.64 * L], [0.7 * w, 0.15 * L]]))),
+				body(
+					poly(
+						mirror([
+							[0, -L],
+							[1.1 * w, -0.66 * L],
+							[0.7 * w, -0.64 * L],
+							[0.7 * w, 0.15 * L],
+						]),
+					),
+				),
 				...glowingLume(
-					poly([[-0.42 * w, -0.08 * L], [-0.42 * w, -0.58 * L], [0.42 * w, -0.58 * L], [0.42 * w, -0.08 * L]]),
-					poly([[-0.62 * w, -0.69 * L], [0, -0.92 * L], [0.62 * w, -0.69 * L]])
-				)
+					poly([
+						[-0.42 * w, -0.08 * L],
+						[-0.42 * w, -0.58 * L],
+						[0.42 * w, -0.58 * L],
+						[0.42 * w, -0.08 * L],
+					]),
+					poly([
+						[-0.62 * w, -0.69 * L],
+						[0, -0.92 * L],
+						[0.62 * w, -0.69 * L],
+					]),
+				),
 			];
 		}
 		return [
-			body(poly([[-0.55 * w, 0.15 * L], [-0.6 * w, -0.84 * L], [0, -L], [0.6 * w, -0.84 * L], [0.55 * w, 0.15 * L]])),
+			body(
+				poly([
+					[-0.55 * w, 0.15 * L],
+					[-0.6 * w, -0.84 * L],
+					[0, -L],
+					[0.6 * w, -0.84 * L],
+					[0.55 * w, 0.15 * L],
+				]),
+			),
 			...glowingLume(
-				poly([[-0.3 * w, -0.1 * L], [-0.33 * w, -0.82 * L], [0, -0.94 * L], [0.33 * w, -0.82 * L], [0.3 * w, -0.1 * L]])
-			)
+				poly([
+					[-0.3 * w, -0.1 * L],
+					[-0.33 * w, -0.82 * L],
+					[0, -0.94 * L],
+					[0.33 * w, -0.82 * L],
+					[0.3 * w, -0.1 * L],
+				]),
+			),
 		];
 	},
 
@@ -174,21 +261,64 @@ const MAIN_SHAPES: Record<ShapedHandStyle, MainShape> = {
 	neon: (L, w, hand) => neonTube(`M0 ${r2(-(hand === 'hour' ? 0.2 : 0.14) * L)} L0 ${r2(-L)}`, 0.8 * w),
 
 	compass: (L, w) => [
-		body(poly([[-0.75 * w, 0], [0, -L], [0.75 * w, 0]])),
-		accent(poly([[-0.75 * w, 0], [0, 0.22 * L], [0.75 * w, 0]]))
+		body(
+			poly([
+				[-0.75 * w, 0],
+				[0, -L],
+				[0.75 * w, 0],
+			]),
+		),
+		accent(
+			poly([
+				[-0.75 * w, 0],
+				[0, 0.22 * L],
+				[0.75 * w, 0],
+			]),
+		),
 	],
 
 	// 1950s-60s dauphine: a long faceted triangle, one side catching the light
 	dauphine: (L, w) => [
-		body(poly([[-0.35 * w, 0.12 * L], [-0.75 * w, -0.05 * L], [0, -L], [0.75 * w, -0.05 * L], [0.35 * w, 0.12 * L]])),
-		{ d: poly([[0, 0.12 * L], [-0.35 * w, 0.12 * L], [-0.75 * w, -0.05 * L], [0, -L]]), kind: 'shade' },
-		{ d: poly([[0, 0.12 * L], [0.35 * w, 0.12 * L], [0.75 * w, -0.05 * L], [0, -L]]), kind: 'sheen' }
+		body(
+			poly([
+				[-0.35 * w, 0.12 * L],
+				[-0.75 * w, -0.05 * L],
+				[0, -L],
+				[0.75 * w, -0.05 * L],
+				[0.35 * w, 0.12 * L],
+			]),
+		),
+		{
+			d: poly([
+				[0, 0.12 * L],
+				[-0.35 * w, 0.12 * L],
+				[-0.75 * w, -0.05 * L],
+				[0, -L],
+			]),
+			kind: 'shade',
+		},
+		{
+			d: poly([
+				[0, 0.12 * L],
+				[0.35 * w, 0.12 * L],
+				[0.75 * w, -0.05 * L],
+				[0, -L],
+			]),
+			kind: 'sheen',
+		},
 	],
 
 	// Smartwatch style: a thin stem from the pivot, then a wide rounded bar
 	capsule: (L, w) => [
-		body(poly([[-0.18 * w, 0.08 * L], [-0.18 * w, -0.3 * L], [0.18 * w, -0.3 * L], [0.18 * w, 0.08 * L]])),
-		body(pill(-0.25 * L, -L, 0.65 * w))
+		body(
+			poly([
+				[-0.18 * w, 0.08 * L],
+				[-0.18 * w, -0.3 * L],
+				[0.18 * w, -0.3 * L],
+				[0.18 * w, 0.08 * L],
+			]),
+		),
+		body(pill(-0.25 * L, -L, 0.65 * w)),
 	],
 
 	// Frosted glass: translucent fill, crisp edge, a glare line
@@ -197,10 +327,22 @@ const MAIN_SHAPES: Record<ShapedHandStyle, MainShape> = {
 	segment: (L, w, hand) => segments(-0.1 * L, -L, hand === 'hour' ? 3 : 4, 0.9 * w, 0.6 * w),
 
 	// Fades in from the pivot to a solid pointed tip
-	fade: (L, w) => [{ d: poly(mirror([[0, -L], [0.5 * w, -0.9 * L], [0.5 * w, 0.06 * L]])), kind: 'body', fade: true }],
+	fade: (L, w) => [
+		{
+			d: poly(
+				mirror([
+					[0, -L],
+					[0.5 * w, -0.9 * L],
+					[0.5 * w, 0.06 * L],
+				]),
+			),
+			kind: 'body',
+			fade: true,
+		},
+	],
 
 	// Not a pointer: an arc fills from 12 o'clock to the current time
-	arc: (L, w, _hand, angle) => arcHand(L, w, angle)
+	arc: (L, w, _hand, angle) => arcHand(L, w, angle),
 };
 
 const SECOND_SHAPES: Record<ShapedHandStyle, SecondShape> = {
@@ -216,7 +358,7 @@ const SECOND_SHAPES: Record<ShapedHandStyle, SecondShape> = {
 	glass: 'glass',
 	segment: 'segment',
 	fade: 'fade',
-	arc: 'arc'
+	arc: 'arc',
 };
 
 export const SHAPED_HAND_STYLES = Object.keys(MAIN_SHAPES) as ShapedHandStyle[];
@@ -226,16 +368,36 @@ export function isShapedHandStyle(style: unknown): style is ShapedHandStyle {
 }
 
 /** Hour or minute hand parts. `angle` is in degrees, clockwise from 12. */
-export function buildMainHand(style: ShapedHandStyle, length: number, width: number, hand: 'hour' | 'minute', angle: number): HandPart[] {
+export function buildMainHand(
+	style: ShapedHandStyle,
+	length: number,
+	width: number,
+	hand: 'hour' | 'minute',
+	angle: number,
+): HandPart[] {
 	return MAIN_SHAPES[style](length, width, hand, angle);
 }
 
 /** Second hand parts. `withTail` adds the counterbalance behind the pivot. */
-export function buildSecondHand(style: ShapedHandStyle, length: number, width: number, withTail: boolean, angle: number): HandPart[] {
+export function buildSecondHand(
+	style: ShapedHandStyle,
+	length: number,
+	width: number,
+	withTail: boolean,
+	angle: number,
+): HandPart[] {
 	const L = length;
 	const half = Math.max(0.5, 0.2 * width);
 	const tail = withTail ? 0.2 * L : 0;
-	const needle = (to: number) => body(poly([[-half, tail], [-half, to], [half, to], [half, tail]]));
+	const needle = (to: number) =>
+		body(
+			poly([
+				[-half, tail],
+				[-half, to],
+				[half, to],
+				[half, tail],
+			]),
+		);
 
 	switch (SECOND_SHAPES[style]) {
 		case 'counterweight': {
@@ -253,15 +415,18 @@ export function buildSecondHand(style: ShapedHandStyle, length: number, width: n
 		case 'arrow':
 			return [
 				needle(-0.88 * L),
-				body(poly([[-0.6 * width, -0.86 * L], [0, -L], [0.6 * width, -0.86 * L]]))
+				body(
+					poly([
+						[-0.6 * width, -0.86 * L],
+						[0, -L],
+						[0.6 * width, -0.86 * L],
+					]),
+				),
 			];
 
 		case 'ring': {
 			const r = 0.7 * width;
-			return [
-				needle(-L + 2 * r),
-				line(circle(0, -L + r, r), Math.max(1, 0.3 * width))
-			];
+			return [needle(-L + 2 * r), line(circle(0, -L + r, r), Math.max(1, 0.3 * width))];
 		}
 
 		case 'neon': {
@@ -279,7 +444,19 @@ export function buildSecondHand(style: ShapedHandStyle, length: number, width: n
 			return segments(-0.1 * L, -L, 5, Math.max(1, 0.5 * width), Math.max(1, 0.5 * width));
 
 		case 'fade':
-			return [{ d: poly([[-half, tail], [-half * 1.6, -0.9 * L], [0, -L], [half * 1.6, -0.9 * L], [half, tail]]), kind: 'body', fade: true }];
+			return [
+				{
+					d: poly([
+						[-half, tail],
+						[-half * 1.6, -0.9 * L],
+						[0, -L],
+						[half * 1.6, -0.9 * L],
+						[half, tail],
+					]),
+					kind: 'body',
+					fade: true,
+				},
+			];
 
 		case 'arc':
 			return arcHand(L, Math.max(1, 0.5 * width), angle);

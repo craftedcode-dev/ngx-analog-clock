@@ -1,16 +1,20 @@
-/// <reference types="jasmine" />
-
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgZone, PLATFORM_ID } from '@angular/core';
 import { AnalogClockComponent } from './analog-clock.component';
 import { AnalogClockConfig, HandStyle } from './analog-clock.interface';
 import { SHAPED_HAND_STYLES } from './hand-shapes';
 
+/** Like the Jasmine clock these tests were written for: timers and Date are faked, animation frames and promises stay real */
+const FAKE_TIMERS = {
+	toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] as (
+		'setTimeout' | 'clearTimeout' | 'setInterval' | 'clearInterval' | 'Date'
+	)[],
+};
+
 describe('AnalogClockComponent', () => {
-  
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
-			imports: [AnalogClockComponent]
+			imports: [AnalogClockComponent],
 		}).compileComponents();
 	});
 
@@ -54,98 +58,122 @@ describe('AnalogClockComponent', () => {
 	});
 
 	it('should hide hour hand', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			hands: { hour: { show: false } }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			hands: { hour: { show: false } },
 		});
 		expect(fixture.nativeElement.querySelector('.hour-hand')).toBeFalsy();
 	});
 
 	it('should hide minute hand', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			hands: { minute: { show: false } }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			hands: { minute: { show: false } },
 		});
 		expect(fixture.nativeElement.querySelector('.minute-hand')).toBeFalsy();
 	});
 
 	it('should hide second hand', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			hands: { second: { show: false } }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			hands: { second: { show: false } },
 		});
 		expect(fixture.nativeElement.querySelector('.second-hand')).toBeFalsy();
 	});
 
 	it('should render hour markers with lines', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			display: { markers: 'lines' }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			display: { markers: 'lines' },
 		});
 		expect(fixture.nativeElement.querySelectorAll('.hour-marker').length).toBeGreaterThan(0);
 	});
 
 	it('should render numbers markers', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			display: { markers: 'numbers' }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			display: { markers: 'numbers' },
 		});
 		expect(fixture.nativeElement.querySelectorAll('.hour-number').length).toBeGreaterThan(0);
 	});
 
 	it('should render lines-numbers markers and numbers', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			display: { markers: 'lines-numbers' }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			display: { markers: 'lines-numbers' },
 		});
 		expect(fixture.nativeElement.querySelectorAll('.hour-marker').length).toBeGreaterThan(0);
 		expect(fixture.nativeElement.querySelectorAll('.hour-number').length).toBeGreaterThan(0);
 	});
 
 	it('should render border when enabled', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			display: { showBorder: true }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			display: { showBorder: true },
 		});
 		expect(fixture.nativeElement.querySelector('.glow-ring')).toBeTruthy();
 	});
 
 	it('should render inner ring when enabled', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			display: { showInnerRing: true }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			display: { showInnerRing: true },
 		});
 		expect(fixture.nativeElement.querySelector('.inner-ring')).toBeTruthy();
 	});
 
 	it('should render center ring when enabled', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			display: { showCenterRing: true }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			display: { showCenterRing: true },
 		});
 		expect(fixture.nativeElement.querySelector('.center-dot-outer')).toBeTruthy();
 	});
 
 	it('should render digital display', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			digitalDisplay: { enabled: true }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			digitalDisplay: { enabled: true },
 		});
 		expect(fixture.nativeElement.querySelector('.digital-display')).toBeTruthy();
 	});
 
 	it('should show date in digital display', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			digitalDisplay: { enabled: true, showDate: true }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			digitalDisplay: { enabled: true, showDate: true },
 		});
 		expect(fixture.nativeElement.querySelector('.digital-date')).toBeTruthy();
 	});
 
 	it('should render label', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			label: { text: 'TEST', position: 'top' }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			label: { text: 'TEST', position: 'top' },
 		});
 		const label = fixture.nativeElement.querySelector('.clock-label');
 		expect(label).toBeTruthy();
@@ -153,21 +181,25 @@ describe('AnalogClockComponent', () => {
 	});
 
 	it('should render linear gradient', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
 			customColors: {
-			backgroundGradient: { type: 'linear', start: '#fff', end: '#000' }
-			}
+				backgroundGradient: { type: 'linear', start: '#fff', end: '#000' },
+			},
 		});
 		expect(fixture.nativeElement.querySelector('linearGradient')).toBeTruthy();
 	});
 
 	it('should render radial gradient', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
 			customColors: {
-			backgroundGradient: { type: 'radial', start: '#fff', end: '#000' }
-			}
+				backgroundGradient: { type: 'radial', start: '#fff', end: '#000' },
+			},
 		});
 		expect(fixture.nativeElement.querySelector('radialGradient')).toBeTruthy();
 	});
@@ -181,9 +213,11 @@ describe('AnalogClockComponent', () => {
 	});
 
 	it('should apply smooth class when enabled', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			hands: { smooth: true }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			hands: { smooth: true },
 		});
 		expect(fixture.nativeElement.querySelector('.hour-hand.smooth')).toBeTruthy();
 	});
@@ -202,58 +236,72 @@ describe('AnalogClockComponent', () => {
 	});
 
 	it('should render dot markers', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			display: { markers: 'dots' }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			display: { markers: 'dots' },
 		});
 		expect(fixture.nativeElement.querySelectorAll('.hour-dot').length).toBeGreaterThan(0);
 	});
 
 	it('should render minute dots on medium+ clocks', () => {
-		const fixture = createComponent({ 
-			size: 250, theme: 'light', timezone: 'local',
-			display: { markers: 'dots' }
+		const fixture = createComponent({
+			size: 250,
+			theme: 'light',
+			timezone: 'local',
+			display: { markers: 'dots' },
 		});
 		expect(fixture.nativeElement.querySelectorAll('.minute-dot').length).toBeGreaterThan(0);
 	});
 
 	it('should not render minute dots on small clocks', () => {
-		const fixture = createComponent({ 
-			size: 120, theme: 'light', timezone: 'local',
-			display: { markers: 'dots' }
+		const fixture = createComponent({
+			size: 120,
+			theme: 'light',
+			timezone: 'local',
+			display: { markers: 'dots' },
 		});
 		expect(fixture.nativeElement.querySelectorAll('.minute-dot').length).toBe(0);
 	});
 
 	it('should render cardinal dots with special styling', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			display: { markers: 'dots' }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			display: { markers: 'dots' },
 		});
 		expect(fixture.nativeElement.querySelectorAll('.cardinal-dot').length).toBe(4);
 	});
 
 	it('should render dots-numbers combination', () => {
-		const fixture = createComponent({ 
-			size: 250, theme: 'light', timezone: 'local',
-			display: { markers: 'dots-numbers' }
+		const fixture = createComponent({
+			size: 250,
+			theme: 'light',
+			timezone: 'local',
+			display: { markers: 'dots-numbers' },
 		});
 		expect(fixture.nativeElement.querySelectorAll('.hour-dot').length).toBeGreaterThan(0);
 		expect(fixture.nativeElement.querySelectorAll('.hour-number').length).toBeGreaterThan(0);
 	});
 
 	it('should render minute dots in dots-numbers mode', () => {
-		const fixture = createComponent({ 
-			size: 250, theme: 'light', timezone: 'local',
-			display: { markers: 'dots-numbers' }
+		const fixture = createComponent({
+			size: 250,
+			theme: 'light',
+			timezone: 'local',
+			display: { markers: 'dots-numbers' },
 		});
 		expect(fixture.nativeElement.querySelectorAll('.minute-dot').length).toBeGreaterThan(0);
 	});
 
 	it('should use hourMarkerWidth for dot size', () => {
-		const fixture = createComponent({ 
-			size: 200, theme: 'light', timezone: 'local',
-			display: { markers: 'dots', hourMarkerWidth: 5 }
+		const fixture = createComponent({
+			size: 200,
+			theme: 'light',
+			timezone: 'local',
+			display: { markers: 'dots', hourMarkerWidth: 5 },
 		});
 		const hourDot = fixture.nativeElement.querySelector('.hour-dot:not(.cardinal-dot)');
 		expect(hourDot).toBeTruthy();
@@ -261,9 +309,11 @@ describe('AnalogClockComponent', () => {
 	});
 
 	it('should use minuteMarkerWidth for minute dot size', () => {
-		const fixture = createComponent({ 
-			size: 250, theme: 'light', timezone: 'local',
-			display: { markers: 'dots', minuteMarkerWidth: 2 }
+		const fixture = createComponent({
+			size: 250,
+			theme: 'light',
+			timezone: 'local',
+			display: { markers: 'dots', minuteMarkerWidth: 2 },
 		});
 		expect(fixture.componentInstance.minuteDotRadius()).toBe(2);
 	});
@@ -271,14 +321,26 @@ describe('AnalogClockComponent', () => {
 	describe('hand styles', () => {
 		const fixedTime = new Date(2024, 0, 15, 3, 0, 0);
 		const shapedStyles: HandStyle[] = [
-			'sword', 'leaf', 'arrow', 'pomme', 'diver', 'neon', 'compass',
-			'dauphine', 'capsule', 'glass', 'segment', 'fade', 'arc'
+			'sword',
+			'leaf',
+			'arrow',
+			'pomme',
+			'diver',
+			'neon',
+			'compass',
+			'dauphine',
+			'capsule',
+			'glass',
+			'segment',
+			'fade',
+			'arc',
 		];
 
 		function svgMarkup(config: AnalogClockConfig): string {
 			const fixture = createComponent(config);
-			return (fixture.nativeElement as HTMLElement).querySelector('svg')!.innerHTML
-				.replace(/clock-bg-gradient-[a-z0-9]+/g, 'GRAD');
+			return (fixture.nativeElement as HTMLElement)
+				.querySelector('svg')!
+				.innerHTML.replace(/clock-bg-gradient-[a-z0-9]+/g, 'GRAD');
 		}
 
 		it('should have 13 shaped styles besides classic', () => {
@@ -307,14 +369,14 @@ describe('AnalogClockComponent', () => {
 		});
 
 		it('should fall back to classic for an unknown style', () => {
-			const warn = spyOn(console, 'warn');
+			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 			const fixture = createComponent({ size: 200, time: fixedTime, hands: { style: 'bogus' as HandStyle } });
 			expect(fixture.nativeElement.querySelector('line.hour-hand')).toBeTruthy();
 			expect(fixture.nativeElement.querySelector('.shaped-hand')).toBeFalsy();
 			expect(warn).toHaveBeenCalled();
 		});
 
-		shapedStyles.forEach(style => {
+		shapedStyles.forEach((style) => {
 			it(`should render "${style}" hands as shaped paths`, () => {
 				const fixture = createComponent({ size: 200, time: fixedTime, hands: { style } });
 				const el: HTMLElement = fixture.nativeElement;
@@ -326,8 +388,8 @@ describe('AnalogClockComponent', () => {
 
 				for (const key of ['hour', 'minute', 'second']) {
 					const group = el.querySelector(`g.shaped-hand.${key}-hand`);
-					expect(group).withContext(key).toBeTruthy();
-					expect(group!.querySelectorAll('path').length).withContext(key).toBeGreaterThan(0);
+					expect(group, key).toBeTruthy();
+					expect(group!.querySelectorAll('path').length, key).toBeGreaterThan(0);
 				}
 				expect(el.querySelector('.center-dot')).toBeTruthy();
 			});
@@ -339,20 +401,21 @@ describe('AnalogClockComponent', () => {
 					for (const width of [1, 6, 15]) {
 						for (const length of [0.1, 0.55, 1]) {
 							const fixture = createComponent({
-								size, time: fixedTime,
+								size,
+								time: fixedTime,
 								hands: {
 									style,
 									hour: { width, length },
 									minute: { width, length },
-									second: { width, length }
-								}
+									second: { width, length },
+								},
 							});
 							const paths = fixture.nativeElement.querySelectorAll('g.shaped-hand path');
 							expect(paths.length).toBeGreaterThan(0);
 							paths.forEach((p: Element) => {
 								const d = p.getAttribute('d') ?? '';
-								expect(d.length).withContext(`${style} ${size} ${width}`).toBeGreaterThan(0);
-								expect(d).withContext(`${style} ${size} ${width}`).not.toMatch(/NaN|Infinity|undefined/);
+								expect(d.length, `${style} ${size} ${width}`).toBeGreaterThan(0);
+								expect(d, `${style} ${size} ${width}`).not.toMatch(/NaN|Infinity|undefined/);
 							});
 						}
 					}
@@ -370,8 +433,9 @@ describe('AnalogClockComponent', () => {
 
 		it('should respect show flags with shaped hands', () => {
 			const fixture = createComponent({
-				size: 200, time: fixedTime,
-				hands: { style: 'leaf', hour: { show: false }, second: { show: false } }
+				size: 200,
+				time: fixedTime,
+				hands: { style: 'leaf', hour: { show: false }, second: { show: false } },
 			});
 			const el: HTMLElement = fixture.nativeElement;
 			expect(el.querySelector('g.shaped-hand.hour-hand')).toBeFalsy();
@@ -380,8 +444,16 @@ describe('AnalogClockComponent', () => {
 		});
 
 		it('should scale shaped hands with width and length', () => {
-			const narrow = createComponent({ size: 200, time: fixedTime, hands: { style: 'sword', hour: { width: 4, length: 0.5 } } });
-			const wide = createComponent({ size: 200, time: fixedTime, hands: { style: 'sword', hour: { width: 10, length: 0.8 } } });
+			const narrow = createComponent({
+				size: 200,
+				time: fixedTime,
+				hands: { style: 'sword', hour: { width: 4, length: 0.5 } },
+			});
+			const wide = createComponent({
+				size: 200,
+				time: fixedTime,
+				hands: { style: 'sword', hour: { width: 10, length: 0.8 } },
+			});
 			const box = (f: ComponentFixture<AnalogClockComponent>) =>
 				(f.nativeElement.querySelector('g.hour-hand path') as SVGPathElement).getBBox();
 			expect(box(wide).width).toBeGreaterThan(box(narrow).width);
@@ -397,9 +469,11 @@ describe('AnalogClockComponent', () => {
 
 		it('should render lume parts and apply the lume color', () => {
 			const fixture = createComponent({
-				size: 200, theme: 'custom', time: fixedTime,
+				size: 200,
+				theme: 'custom',
+				time: fixedTime,
 				hands: { style: 'diver' },
-				customColors: { hands: { lume: 'rgb(1, 2, 3)' } }
+				customColors: { hands: { lume: 'rgb(1, 2, 3)' } },
 			});
 			const lume = fixture.nativeElement.querySelector('g.hour-hand path.hand-lume') as SVGPathElement;
 			expect(lume).toBeTruthy();
@@ -428,22 +502,27 @@ describe('AnalogClockComponent', () => {
 		it('should render neon as layered tubes blurred by their own filters', () => {
 			const fixture = createComponent({ size: 200, time: fixedTime, hands: { style: 'neon' } });
 			const el: HTMLElement = fixture.nativeElement;
-			const filterIds = Array.from(el.querySelectorAll('defs filter')).map(f => f.getAttribute('id')!);
+			const filterIds = Array.from(el.querySelectorAll('defs filter')).map((f) => f.getAttribute('id')!);
 			expect(filterIds.length).toBe(3);
 
 			const hour = el.querySelector('g.hour-hand')!;
 			// Layers bottom to top: bloom lighting the dial, glow, halo, tube, core
-			const kinds = Array.from(hour.querySelectorAll('path')).map(p => p.getAttribute('class'));
+			const kinds = Array.from(hour.querySelectorAll('path')).map((p) => p.getAttribute('class'));
 			expect(kinds).toEqual(['hand-spill', 'hand-glow', 'hand-halo', 'hand-line', 'hand-core']);
-			const widths = Array.from(hour.querySelectorAll('path')).map(p => parseFloat(p.getAttribute('stroke-width')!));
+			const widths = Array.from(hour.querySelectorAll('path')).map((p) => parseFloat(p.getAttribute('stroke-width')!));
 			expect(widths).toEqual(widths.slice().sort((a, b) => b - a));
 
 			// Each blurred layer points at an existing filter, the bloom being the widest blur
-			const filterOf = (kind: string) => hour.querySelector(`path.hand-${kind}`)!.getAttribute('filter')!.replace(/^url\(#|\)$/g, '');
+			const filterOf = (kind: string) =>
+				hour
+					.querySelector(`path.hand-${kind}`)!
+					.getAttribute('filter')!
+					.replace(/^url\(#|\)$/g, '');
 			expect(filterOf('spill')).toMatch(/-bloom$/);
 			expect(filterOf('glow')).toMatch(/-glow$/);
 			expect(filterOf('halo')).toMatch(/-halo$/);
-			const deviation = (id: string) => parseFloat(el.querySelector(`filter[id="${id}"] feGaussianBlur`)!.getAttribute('stdDeviation')!);
+			const deviation = (id: string) =>
+				parseFloat(el.querySelector(`filter[id="${id}"] feGaussianBlur`)!.getAttribute('stdDeviation')!);
 			expect(deviation(filterOf('spill'))).toBeGreaterThan(deviation(filterOf('glow')));
 			expect(deviation(filterOf('glow'))).toBeGreaterThan(deviation(filterOf('halo')));
 			expect(hour.querySelector('path.hand-line')!.getAttribute('filter')).toBeNull();
@@ -470,7 +549,7 @@ describe('AnalogClockComponent', () => {
 			expect(hour.querySelector('path.hand-sheen')).toBeTruthy();
 		});
 
-		it('should fill the arc from 12 o\'clock to the current time', () => {
+		it("should fill the arc from 12 o'clock to the current time", () => {
 			const at = (time: Date) => {
 				const fixture = createComponent({ size: 200, time, hands: { style: 'arc', smooth: false } });
 				const minute = fixture.nativeElement.querySelector('g.minute-hand');
@@ -510,15 +589,17 @@ describe('AnalogClockComponent', () => {
 		it('should not add glow filters for styles that do not glow', () => {
 			for (const style of ['classic', 'sword', 'pomme'] as const) {
 				const fixture = createComponent({ size: 200, time: fixedTime, hands: { style } });
-				expect(fixture.nativeElement.querySelectorAll('defs filter').length).withContext(style).toBe(0);
+				expect(fixture.nativeElement.querySelectorAll('defs filter').length, style).toBe(0);
 			}
 		});
 
 		it('should color shaped hands with custom hand colors', () => {
 			const fixture = createComponent({
-				size: 200, theme: 'custom', time: fixedTime,
+				size: 200,
+				theme: 'custom',
+				time: fixedTime,
 				hands: { style: 'sword' },
-				customColors: { hands: { hour: 'rgb(10, 20, 30)', second: 'rgb(200, 0, 0)' } }
+				customColors: { hands: { hour: 'rgb(10, 20, 30)', second: 'rgb(200, 0, 0)' } },
 			});
 			const hourBody = fixture.nativeElement.querySelector('g.hour-hand path.hand-body') as SVGPathElement;
 			const secondBody = fixture.nativeElement.querySelector('g.second-hand path.hand-body') as SVGPathElement;
@@ -540,24 +621,24 @@ describe('AnalogClockComponent', () => {
 		});
 	});
 	describe('timing and timezone fixes', () => {
-		const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+		const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 		it('should not leave an animation loop running after destroy when smooth is set through config', async () => {
 			const fixture = createComponent({ size: 200, hands: { smooth: true } });
 			await wait(50);
 			fixture.destroy();
 
-			const rafSpy = spyOn(window, 'requestAnimationFrame').and.callThrough();
+			const rafSpy = vi.spyOn(window, 'requestAnimationFrame');
 			await wait(100);
 			expect(rafSpy).not.toHaveBeenCalled();
 		});
 
 		it('should run a single animation loop', async () => {
-			const rafSpy = spyOn(window, 'requestAnimationFrame').and.callThrough();
+			const rafSpy = vi.spyOn(window, 'requestAnimationFrame');
 			const fixture = createComponent({ size: 200, hands: { smooth: true } });
-			rafSpy.calls.reset();
+			rafSpy.mockClear();
 			await wait(200);
-			const calls = rafSpy.calls.count();
+			const calls = rafSpy.mock.calls.length;
 			fixture.destroy();
 			// One loop schedules about one frame per display refresh (~12 in 200ms at 60Hz)
 			expect(calls).toBeGreaterThan(0);
@@ -569,11 +650,15 @@ describe('AnalogClockComponent', () => {
 			const zone = (fixture.componentInstance as any).ngZone as NgZone;
 			let outside = false;
 			const scheduled: boolean[] = [];
-			spyOn(zone, 'runOutsideAngular').and.callFake(<T>(fn: () => T): T => {
+			vi.spyOn(zone, 'runOutsideAngular').mockImplementation(<T>(fn: () => T): T => {
 				outside = true;
-				try { return fn(); } finally { outside = false; }
+				try {
+					return fn();
+				} finally {
+					outside = false;
+				}
 			});
-			spyOn(window, 'requestAnimationFrame').and.callFake(() => {
+			vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => {
 				scheduled.push(outside);
 				return 1;
 			});
@@ -582,22 +667,22 @@ describe('AnalogClockComponent', () => {
 			fixture.detectChanges();
 
 			expect(scheduled.length).toBe(1);
-			expect(scheduled[0]).toBeTrue();
+			expect(scheduled[0]).toBe(true);
 			fixture.destroy();
 		});
 
 		it('should share one animation loop between many clocks', async () => {
-			const rafSpy = spyOn(window, 'requestAnimationFrame').and.callThrough();
+			const rafSpy = vi.spyOn(window, 'requestAnimationFrame');
 			const fixtures = Array.from({ length: 10 }, () => createComponent({ size: 200, hands: { smooth: true } }));
-			rafSpy.calls.reset();
+			rafSpy.mockClear();
 			await wait(200);
-			const calls = rafSpy.calls.count();
-			fixtures.forEach(f => f.destroy());
+			const calls = rafSpy.mock.calls.length;
+			fixtures.forEach((f) => f.destroy());
 			// Ten separate loops would schedule ~120 frames in 200ms
 			expect(calls).toBeGreaterThan(0);
 			expect(calls).toBeLessThan(40);
 
-			rafSpy.calls.reset();
+			rafSpy.mockClear();
 			await wait(100);
 			expect(rafSpy).not.toHaveBeenCalled();
 		});
@@ -625,21 +710,21 @@ describe('AnalogClockComponent', () => {
 		});
 
 		it('should show the date of the configured timezone in the digital display', () => {
-			jasmine.clock().install();
+			vi.useFakeTimers(FAKE_TIMERS);
 			try {
 				// 23:30 in Sydney (UTC+11), still January 15th there
-				jasmine.clock().mockDate(new Date('2024-01-15T12:30:00Z'));
+				vi.setSystemTime(new Date('2024-01-15T12:30:00Z'));
 				const fixture = createComponent({
 					size: 200,
 					timezone: 'Australia/Sydney',
 					hands: { smooth: false },
-					digitalDisplay: { enabled: true, showDate: true }
+					digitalDisplay: { enabled: true, showDate: true },
 				});
 				expect(fixture.componentInstance.digitalDate()).toBe('Jan 15, 2024');
 				expect(fixture.componentInstance.digitalTime()).toBe('23:30:00');
 				fixture.destroy();
 			} finally {
-				jasmine.clock().uninstall();
+				vi.useRealTimers();
 			}
 		});
 
@@ -654,7 +739,7 @@ describe('AnalogClockComponent', () => {
 
 		it('should not emit tick again when config is set with the same time', () => {
 			const fixture = createComponent({ size: 200, time: new Date(2024, 0, 15, 3, 0, 0) });
-			const tickSpy = spyOn(fixture.componentInstance.tick, 'emit');
+			const tickSpy = vi.spyOn(fixture.componentInstance.tick, 'emit').mockImplementation(() => {});
 			fixture.componentRef.setInput('config', { time: new Date(2024, 0, 15, 3, 0, 0), theme: 'dark' });
 			fixture.detectChanges();
 			expect(tickSpy).not.toHaveBeenCalled();
@@ -678,7 +763,11 @@ describe('AnalogClockComponent', () => {
 
 			fixture.componentRef.setInput('config', { timezone: 'Asia/Kolkata' });
 			fixture.detectChanges();
-			const kolkata = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', hourCycle: 'h23' }).format(new Date());
+			const kolkata = new Intl.DateTimeFormat('en-US', {
+				timeZone: 'Asia/Kolkata',
+				hour: 'numeric',
+				hourCycle: 'h23',
+			}).format(new Date());
 			expect(fixture.componentInstance.getAriaLabel()).toContain(`Current time: ${parseInt(kolkata, 10)}:`);
 			fixture.destroy();
 		});
@@ -694,71 +783,71 @@ describe('AnalogClockComponent', () => {
 		});
 	});
 	describe('second timer and visibility', () => {
-		const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+		const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-		afterEach(() => jasmine.clock().uninstall());
+		afterEach(() => vi.useRealTimers());
 
 		it('should move non-smooth hands right after the full second', () => {
-			jasmine.clock().install();
-			jasmine.clock().mockDate(new Date(2024, 0, 15, 10, 0, 5, 300));
+			vi.useFakeTimers(FAKE_TIMERS);
+			vi.setSystemTime(new Date(2024, 0, 15, 10, 0, 5, 300));
 			const fixture = createComponent({ size: 200, hands: { smooth: false } });
 			const ticks: Date[] = [];
-			fixture.componentInstance.tick.subscribe(t => ticks.push(t));
+			fixture.componentInstance.tick.subscribe((t) => ticks.push(t));
 
-			jasmine.clock().tick(690);
+			vi.advanceTimersByTime(690);
 			expect(ticks.length).toBe(0);
 
-			jasmine.clock().tick(20);
+			vi.advanceTimersByTime(20);
 			expect(ticks.length).toBe(1);
 			expect(ticks[0].getSeconds()).toBe(6);
 			fixture.destroy();
 		});
 
 		it('should emit tick exactly once per second', () => {
-			jasmine.clock().install();
-			jasmine.clock().mockDate(new Date(2024, 0, 15, 10, 0, 0, 0));
+			vi.useFakeTimers(FAKE_TIMERS);
+			vi.setSystemTime(new Date(2024, 0, 15, 10, 0, 0, 0));
 			const fixture = createComponent({ size: 200, hands: { smooth: false } });
 			const seconds: number[] = [];
-			fixture.componentInstance.tick.subscribe(t => seconds.push(t.getSeconds()));
+			fixture.componentInstance.tick.subscribe((t) => seconds.push(t.getSeconds()));
 
-			jasmine.clock().tick(3000);
+			vi.advanceTimersByTime(3000);
 			expect(seconds).toEqual([1, 2, 3]);
 			fixture.destroy();
 		});
 
 		it('should share one second timer between many clocks', () => {
-			jasmine.clock().install();
-			jasmine.clock().mockDate(new Date(2024, 0, 15, 10, 0, 0, 500));
+			vi.useFakeTimers(FAKE_TIMERS);
+			vi.setSystemTime(new Date(2024, 0, 15, 10, 0, 0, 500));
 			const fixtures = Array.from({ length: 5 }, () => createComponent({ size: 200, hands: { smooth: false } }));
 			const zone = (fixtures[0].componentInstance as any).ngZone as NgZone;
-			const runSpy = spyOn(zone, 'run').and.callThrough();
+			const runSpy = vi.spyOn(zone, 'run');
 			const ticks: number[] = [];
 			fixtures.forEach((f, i) => f.componentInstance.tick.subscribe(() => ticks.push(i)));
 
-			jasmine.clock().tick(1000);
+			vi.advanceTimersByTime(1000);
 			// All five clocks are updated together in one pass (Angular itself may add one more call);
 			// separate timers would re-enter the zone once per clock
-			expect(runSpy.calls.count()).toBeLessThanOrEqual(2);
+			expect(runSpy.mock.calls.length).toBeLessThanOrEqual(2);
 			expect(ticks).toEqual([0, 1, 2, 3, 4]);
-			fixtures.forEach(f => f.destroy());
+			fixtures.forEach((f) => f.destroy());
 		});
 
 		it('should stop the second timer when the last clock is destroyed', () => {
-			jasmine.clock().install();
-			jasmine.clock().mockDate(new Date(2024, 0, 15, 10, 0, 0, 500));
+			vi.useFakeTimers(FAKE_TIMERS);
+			vi.setSystemTime(new Date(2024, 0, 15, 10, 0, 0, 500));
 			const first = createComponent({ size: 200, hands: { smooth: false } });
 			const second = createComponent({ size: 200, hands: { smooth: false } });
 			const zone = (second.componentInstance as any).ngZone as NgZone;
 			const ticks: Date[] = [];
-			second.componentInstance.tick.subscribe(t => ticks.push(t));
+			second.componentInstance.tick.subscribe((t) => ticks.push(t));
 
 			first.destroy();
-			jasmine.clock().tick(1000);
+			vi.advanceTimersByTime(1000);
 			expect(ticks.length).toBe(1);
 
 			second.destroy();
-			const runSpy = spyOn(zone, 'run').and.callThrough();
-			jasmine.clock().tick(3000);
+			const runSpy = vi.spyOn(zone, 'run');
+			vi.advanceTimersByTime(3000);
 			expect(runSpy).not.toHaveBeenCalled();
 		});
 
@@ -808,7 +897,7 @@ describe('AnalogClockComponent', () => {
 		it('should stop observing visibility when destroyed', () => {
 			const fixture = createComponent({ size: 200 });
 			const observer = (fixture.componentInstance as any).visibilityObserver as IntersectionObserver;
-			const disconnect = spyOn(observer, 'disconnect').and.callThrough();
+			const disconnect = vi.spyOn(observer, 'disconnect');
 			fixture.destroy();
 			expect(disconnect).toHaveBeenCalled();
 		});
@@ -830,7 +919,9 @@ describe('AnalogClockComponent', () => {
 
 			expect(timers(fixture)).toEqual({ frame: undefined, interval: undefined });
 			const now = new Date();
-			expect(fixture.componentInstance.getAriaLabel()).toBe(`Current time: ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`);
+			expect(fixture.componentInstance.getAriaLabel()).toBe(
+				`Current time: ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`,
+			);
 			expect(fixture.nativeElement.querySelector('.hour-hand')).toBeTruthy();
 		});
 

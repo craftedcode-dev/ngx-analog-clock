@@ -4,6 +4,7 @@ export type LabelPosition = 'top' | 'bottom';
 export type TimeFormat = '12h' | '24h';
 export type NumberStyle = 'arabic' | 'roman';
 export type NumberWeight = 'light' | 'normal' | 'bold';
+export type SecondHandMotion = 'smooth' | 'step' | 'glide' | 'bounce';
 export type HandStyle =
 	| 'classic'
 	| 'sword'
@@ -43,6 +44,17 @@ export interface HandConfig {
 
 	/** Enable smooth animation for clock hands (default: true) */
 	smooth?: boolean;
+
+	/**
+	 * How the second hand moves. When it is not set the second hand follows `smooth`.
+	 * - 'smooth': glides continuously
+	 * - 'step': jumps once per second
+	 * - 'glide': rests on each second, then travels softly to the next one (a step without the jerk)
+	 * - 'bounce': jumps once per second and swings briefly before it settles, like a quartz wall clock
+	 *
+	 * The hour and minute hands keep following `smooth`.
+	 */
+	secondMotion?: SecondHandMotion;
 
 	/**
 	 * Shape of all three hands (default: 'classic').
@@ -136,24 +148,24 @@ export interface ClockCustomColors {
 
 	/** Hand colors */
 	hands?: {
-	hour?: string;
-	minute?: string;
-	second?: string;
-	/** Lume (luminous inlay) color for the diver hand style */
-	lume?: string;
+		hour?: string;
+		minute?: string;
+		second?: string;
+		/** Lume (luminous inlay) color for the diver hand style */
+		lume?: string;
 	};
 
 	/** Marker colors */
 	markers?: {
-	hour?: string;
-	minute?: string;
-	numbers?: string;
+		hour?: string;
+		minute?: string;
+		numbers?: string;
 	};
 
 	/** Center dot colors */
 	center?: {
-	dot?: string;
-	ring?: string;
+		dot?: string;
+		ring?: string;
 	};
 
 	/** Inner ring color */
@@ -169,6 +181,15 @@ export interface AnalogClockConfig {
 
 	/** Clock theme - light, dark or custom (default: 'light') */
 	theme?: ClockTheme;
+
+	/**
+	 * Scale the clock as a whole (default: false).
+	 * The clock is drawn as designed for 200 px and scaled to `size`, so hands, markers and numerals
+	 * keep their proportions at any size: widths and font sizes then mean "px on a 200 px clock".
+	 * It also shrinks to its container when there is less room than `size`, e.g. on a phone,
+	 * and may be smaller than 100 px. It never grows beyond `size`.
+	 */
+	responsive?: boolean;
 
 	/** Timezone - 'local' or IANA timezone string like 'Europe/Belgrade' (default: 'local') */
 	timezone?: string;
@@ -190,6 +211,13 @@ export interface AnalogClockConfig {
 
 	/** Manual time mode - if provided, clock shows this time instead of realtime (optional) */
 	time?: Date;
+
+	/**
+	 * Text read by screen readers instead of the default "Current time: 14:30" (optional).
+	 * `{time}` is replaced by the displayed time, e.g. 'Trenutno vreme: {time}' or 'Stopwatch: {time}'.
+	 * A text without `{time}` is used as it is.
+	 */
+	ariaLabel?: string;
 
 	/** Custom CSS class to apply to the clock container for advanced styling (optional) */
 	customClass?: string;

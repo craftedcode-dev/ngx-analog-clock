@@ -1,298 +1,299 @@
-<div 
-	class="clock-container" 
+<div
+	class="clock-container"
 	[class]="customClass"
-	[style.width.px]="size" 
-	[style.height.px]="size"
+	[class.clock-responsive]="responsive"
+	[style.width.px]="responsive ? null : boxSize()"
+	[style.height.px]="responsive ? null : boxSize()"
+	[style.max-width.px]="responsive ? boxSize() : null"
 	role="img"
-	[attr.aria-label]="getAriaLabel()">
-	<svg 
-	[attr.width]="size" 
-	[attr.height]="size" 
-	[attr.viewBox]="'0 0 ' + size + ' ' + size"
-	[class]="customClass"
-	[class.light-theme]="theme === 'light'"
-	[class.dark-theme]="theme === 'dark'"
-	[class.custom-theme]="theme === 'custom'"
-	[class.small-size]="isSmall()"
-	[class.medium-size]="isMedium()"
-	[ngStyle]="customStyles()"
-	aria-hidden="true"
-	class="analog-clock">
-
-	<defs>
-		@if (hasBackgroundGradient()) {
-			@if (isLinearGradient()) {
-				<linearGradient 
-					[attr.id]="gradientId"
-					[attr.x1]="getGradientCoordinates().x1"
-					[attr.y1]="getGradientCoordinates().y1"
-					[attr.x2]="getGradientCoordinates().x2"
-					[attr.y2]="getGradientCoordinates().y2">
-					<stop offset="0%" [attr.stop-color]="getGradientStartColor()" />
-					<stop offset="100%" [attr.stop-color]="getGradientEndColor()" />
-				</linearGradient>
-			} @else {
-				<radialGradient 
-					[attr.id]="gradientId"
-					[attr.cx]="getRadialGradientCoordinates().cx"
-					[attr.cy]="getRadialGradientCoordinates().cy"
-					[attr.r]="getRadialGradientCoordinates().r">
-					<stop offset="0%" [attr.stop-color]="getGradientStartColor()" />
-					<stop offset="100%" [attr.stop-color]="getGradientEndColor()" />
-				</radialGradient>
-			}
-		}
-		@if (usesGlowFilters()) {
-			@for (blur of glowBlurs(); track blur.kind) {
-				<filter
-					[attr.id]="glowFilterId + '-' + blur.kind"
-					filterUnits="userSpaceOnUse"
-					[attr.x]="-size"
-					[attr.y]="-size"
-					[attr.width]="size * 2"
-					[attr.height]="size * 2">
-					<feGaussianBlur [attr.stdDeviation]="blur.deviation" />
-				</filter>
-			}
-		}
-		@if (effectiveHandStyle() === 'fade') {
-			<linearGradient [attr.id]="glowFilterId + '-fade-gradient'" x1="0" y1="1" x2="0" y2="0">
-				<stop offset="0" stop-color="#ffffff" stop-opacity="0.05" />
-				<stop offset="0.55" stop-color="#ffffff" stop-opacity="0.55" />
-				<stop offset="1" stop-color="#ffffff" stop-opacity="1" />
-			</linearGradient>
-			<mask [attr.id]="glowFilterId + '-fade'" maskContentUnits="objectBoundingBox">
-				<rect x="0" y="0" width="1" height="1" [attr.fill]="'url(#' + glowFilterId + '-fade-gradient)'" />
-			</mask>
-		}
-	</defs>
-
-	@if (effectiveShowBorder()) {
-		<circle 
-			[attr.cx]="center()" 
-			[attr.cy]="center()" 
-			[attr.r]="radius() + 5" 
-			[attr.stroke-width]="borderWidth()"
-			class="glow-ring" />
-	}
-
-	<circle 
-		[attr.cx]="center()" 
-		[attr.cy]="center()" 
-		[attr.r]="radius()"
-		[attr.fill]="getCircleFill()"
-		class="clock-face" />
-
-	@if (effectiveShowInnerRing()) {
-		<circle 
-			[attr.cx]="center()" 
-			[attr.cy]="center()" 
-			[attr.r]="radius() - 15" 
-			class="inner-ring" />
-	}
-
-	@if (effectiveMarkers() !== 'none' && (effectiveMarkers() === 'lines' || effectiveMarkers() === 'lines-numbers')) {
-		@for (marker of faceGeometry().hourLines; track $index) {
-		<line
-			[attr.x1]="marker.x1"
-			[attr.y1]="marker.y1"
-			[attr.x2]="marker.x2"
-			[attr.y2]="marker.y2"
-			[attr.stroke-width]="hourMarkerWidth()"
-			class="hour-marker" />
-		}
-	}
-
-	@if (effectiveMarkers() === 'lines' || effectiveMarkers() === 'lines-numbers') {
-		@for (marker of faceGeometry().cardinalLines; track $index) {
-			<line
-				[attr.x1]="marker.x1"
-				[attr.y1]="marker.y1"
-				[attr.x2]="marker.x2"
-				[attr.y2]="marker.y2"
-				[attr.stroke-width]="hourMarkerWidth()"
-				class="hour-marker cardinal-marker" />
-		}
-	}
-
-	@if (effectiveMarkers() !== 'none' && (effectiveMarkers() === 'lines' || effectiveMarkers() === 'lines-numbers') && !isSmall()) {
-		@for (marker of faceGeometry().minuteLines; track $index) {
-			<line
-				[attr.x1]="marker.x1"
-				[attr.y1]="marker.y1"
-				[attr.x2]="marker.x2"
-				[attr.y2]="marker.y2"
-				[attr.stroke-width]="minuteMarkerWidth()"
-				class="minute-marker" />
-		}
-	}
-
-	@if (effectiveMarkers() === 'dots' || effectiveMarkers() === 'dots-numbers') {
-		@for (dot of faceGeometry().hourDots; track $index) {
-			<circle
-				[attr.cx]="dot.x"
-				[attr.cy]="dot.y"
-				[attr.r]="hourDotRadius()"
-				class="hour-dot" />
-		}
-		
-		@for (dot of faceGeometry().cardinalDots; track $index) {
-			<circle
-				[attr.cx]="dot.x"
-				[attr.cy]="dot.y"
-				[attr.r]="hourDotRadius() + 1"
-				class="hour-dot cardinal-dot" />
-		}
-		
-		@if (!isSmall()) {
-			@for (dot of faceGeometry().minuteDots; track $index) {
-				<circle
-					[attr.cx]="dot.x"
-					[attr.cy]="dot.y"
-					[attr.r]="minuteDotRadius()"
-					class="minute-dot" />
-			}
-		}
-	}
-
-	@if (effectiveMarkers() === 'numbers') {
-		@for (number of faceGeometry().numbers; track $index) {
-			<text
-				[attr.x]="number.x"
-				[attr.y]="number.y"
-				[attr.font-size]="numberFontSize()"
-				[style.font-weight]="numberFontWeight()"
-				class="hour-number"
-				text-anchor="middle"
-				dominant-baseline="middle">
-				{{ number.text }}
-			</text>
-		}
-	}
-
-	@if (effectiveMarkers() === 'lines-numbers') {
-		@for (number of faceGeometry().cardinalNumbers; track $index) {
-			<text
-				[attr.x]="number.x"
-				[attr.y]="number.y"
-				[attr.font-size]="numberFontSize()"
-				[style.font-weight]="numberFontWeight()"
-				class="hour-number cardinal-number"
-				text-anchor="middle"
-				dominant-baseline="middle">
-				{{ number.text }}
-			</text>
-		}
-	}
-
-	@if (effectiveMarkers() === 'dots-numbers') {
-		@for (number of faceGeometry().cardinalNumbers; track $index) {
-			<text
-				[attr.x]="number.x"
-				[attr.y]="number.y"
-				[attr.font-size]="numberFontSize()"
-				[style.font-weight]="numberFontWeight()"
-				class="hour-number cardinal-number"
-				text-anchor="middle"
-				dominant-baseline="middle">
-				{{ number.text }}
-			</text>
-		}
-	}
-
-
-	@if (effectiveLabelText()) {
-		<text
-			[attr.x]="center()"
-			[attr.y]="labelY()"
-			[attr.font-size]="labelFontSize()"
-			class="clock-label"
-			text-anchor="middle"
-			dominant-baseline="middle">
-			{{ effectiveLabelText() }}
-		</text>
-	}
-
-	@if (isClassicHands()) {
-	@if (effectiveShowHour()) {
-		<line
-			[attr.x1]="center()"
-			[attr.y1]="center()"
-			[attr.x2]="hourHandX()"
-			[attr.y2]="hourHandY()"
-			[attr.stroke-width]="hourHandWidth()"
-			[class.smooth]="effectiveSmoothHands()"
-			class="hour-hand" />
-	}
-
-	@if (effectiveShowMinute()) {
-		<line
-			[attr.x1]="center()"
-			[attr.y1]="center()"
-			[attr.x2]="minuteHandX()"
-			[attr.y2]="minuteHandY()"
-			[attr.stroke-width]="minuteHandWidth()"
-			[class.smooth]="effectiveSmoothHands()"
-			class="minute-hand" />
-	}
-
-	@if (effectiveShowSecond()) {
-		<line
-			[attr.x1]="center()"
-			[attr.y1]="center()"
-			[attr.x2]="secondHandX()"
-			[attr.y2]="secondHandY()"
-			[attr.stroke-width]="secondHandWidth()"
-			[class.smooth]="effectiveSmoothHands()"
-			class="second-hand" />
-		
-		@if (!isSmall()) {
-		<line
-			[attr.x1]="center()"
-			[attr.y1]="center()"
-			[attr.x2]="secondHandTailX()"
-			[attr.y2]="secondHandTailY()"
-			[attr.stroke-width]="secondHandWidth()"
-			[class.smooth]="effectiveSmoothHands()"
-			class="second-hand-tail" />
-		}
-	}
-	} @else {
-		@for (hand of shapedHands(); track hand.key) {
-			<g [attr.class]="hand.cssClass" [attr.transform]="hand.transform">
-				@for (part of hand.parts; track $index) {
-					<path
-						[attr.d]="part.d"
-						[attr.class]="'hand-' + part.kind"
-						[attr.stroke-width]="part.strokeWidth ?? null"
-						[attr.filter]="part.filter ? 'url(#' + glowFilterId + '-' + part.filter + ')' : null"
-						[attr.mask]="part.fade ? 'url(#' + glowFilterId + '-fade)' : null"
-						fill-rule="evenodd" />
+	[attr.aria-label]="getAriaLabel()"
+>
+	<svg
+		[attr.width]="boxSize()"
+		[attr.height]="boxSize()"
+		[attr.viewBox]="'0 0 ' + renderSize() + ' ' + renderSize()"
+		[class]="customClass"
+		[class.light-theme]="theme === 'light'"
+		[class.dark-theme]="theme === 'dark'"
+		[class.custom-theme]="theme === 'custom'"
+		[class.small-size]="isSmall()"
+		[class.medium-size]="isMedium()"
+		[ngStyle]="customStyles()"
+		aria-hidden="true"
+		class="analog-clock"
+	>
+		<defs>
+			@if (hasBackgroundGradient()) {
+				@if (isLinearGradient()) {
+					<linearGradient
+						[attr.id]="gradientId"
+						[attr.x1]="getGradientCoordinates().x1"
+						[attr.y1]="getGradientCoordinates().y1"
+						[attr.x2]="getGradientCoordinates().x2"
+						[attr.y2]="getGradientCoordinates().y2"
+					>
+						<stop offset="0%" [attr.stop-color]="getGradientStartColor()" />
+						<stop offset="100%" [attr.stop-color]="getGradientEndColor()" />
+					</linearGradient>
+				} @else {
+					<radialGradient
+						[attr.id]="gradientId"
+						[attr.cx]="getRadialGradientCoordinates().cx"
+						[attr.cy]="getRadialGradientCoordinates().cy"
+						[attr.r]="getRadialGradientCoordinates().r"
+					>
+						<stop offset="0%" [attr.stop-color]="getGradientStartColor()" />
+						<stop offset="100%" [attr.stop-color]="getGradientEndColor()" />
+					</radialGradient>
 				}
-			</g>
-		}
-	}
+			}
+			@if (usesGlowFilters()) {
+				@for (blur of glowBlurs(); track blur.kind) {
+					<filter
+						[attr.id]="glowFilterId + '-' + blur.kind"
+						filterUnits="userSpaceOnUse"
+						[attr.x]="-renderSize()"
+						[attr.y]="-renderSize()"
+						[attr.width]="renderSize() * 2"
+						[attr.height]="renderSize() * 2"
+					>
+						<feGaussianBlur [attr.stdDeviation]="blur.deviation" />
+					</filter>
+				}
+			}
+			@if (effectiveHandStyle() === 'fade') {
+				<linearGradient [attr.id]="glowFilterId + '-fade-gradient'" x1="0" y1="1" x2="0" y2="0">
+					<stop offset="0" stop-color="#ffffff" stop-opacity="0.05" />
+					<stop offset="0.55" stop-color="#ffffff" stop-opacity="0.55" />
+					<stop offset="1" stop-color="#ffffff" stop-opacity="1" />
+				</linearGradient>
+				<mask [attr.id]="glowFilterId + '-fade'" maskContentUnits="objectBoundingBox">
+					<rect x="0" y="0" width="1" height="1" [attr.fill]="'url(#' + glowFilterId + '-fade-gradient)'" />
+				</mask>
+			}
+		</defs>
 
-	@if (effectiveShowCenterRing()) {
-		<circle 
-			[attr.cx]="center()" 
-			[attr.cy]="center()" 
-			[attr.r]="centerDotRadius()" 
-			class="center-dot-outer" />
-	}
-	<circle 
-		[attr.cx]="center()" 
-		[attr.cy]="center()" 
-		[attr.r]="centerDotInnerRadius()" 
-		class="center-dot" />
+		@if (effectiveShowBorder()) {
+			<circle
+				[attr.cx]="center()"
+				[attr.cy]="center()"
+				[attr.r]="radius() + 5"
+				[attr.stroke-width]="borderWidth()"
+				class="glow-ring"
+			/>
+		}
+
+		<circle
+			[attr.cx]="center()"
+			[attr.cy]="center()"
+			[attr.r]="radius()"
+			[attr.fill]="getCircleFill()"
+			class="clock-face"
+		/>
+
+		@if (effectiveShowInnerRing()) {
+			<circle [attr.cx]="center()" [attr.cy]="center()" [attr.r]="radius() - 15" class="inner-ring" />
+		}
+
+		@if (effectiveMarkers() !== 'none' && (effectiveMarkers() === 'lines' || effectiveMarkers() === 'lines-numbers')) {
+			@for (marker of faceGeometry().hourLines; track $index) {
+				<line
+					[attr.x1]="marker.x1"
+					[attr.y1]="marker.y1"
+					[attr.x2]="marker.x2"
+					[attr.y2]="marker.y2"
+					[attr.stroke-width]="hourMarkerWidth()"
+					class="hour-marker"
+				/>
+			}
+		}
+
+		@if (effectiveMarkers() === 'lines' || effectiveMarkers() === 'lines-numbers') {
+			@for (marker of faceGeometry().cardinalLines; track $index) {
+				<line
+					[attr.x1]="marker.x1"
+					[attr.y1]="marker.y1"
+					[attr.x2]="marker.x2"
+					[attr.y2]="marker.y2"
+					[attr.stroke-width]="hourMarkerWidth()"
+					class="hour-marker cardinal-marker"
+				/>
+			}
+		}
+
+		@if (
+			effectiveMarkers() !== 'none' &&
+			(effectiveMarkers() === 'lines' || effectiveMarkers() === 'lines-numbers') &&
+			!isSmall()
+		) {
+			@for (marker of faceGeometry().minuteLines; track $index) {
+				<line
+					[attr.x1]="marker.x1"
+					[attr.y1]="marker.y1"
+					[attr.x2]="marker.x2"
+					[attr.y2]="marker.y2"
+					[attr.stroke-width]="minuteMarkerWidth()"
+					class="minute-marker"
+				/>
+			}
+		}
+
+		@if (effectiveMarkers() === 'dots' || effectiveMarkers() === 'dots-numbers') {
+			@for (dot of faceGeometry().hourDots; track $index) {
+				<circle [attr.cx]="dot.x" [attr.cy]="dot.y" [attr.r]="hourDotRadius()" class="hour-dot" />
+			}
+
+			@for (dot of faceGeometry().cardinalDots; track $index) {
+				<circle [attr.cx]="dot.x" [attr.cy]="dot.y" [attr.r]="hourDotRadius() + 1" class="hour-dot cardinal-dot" />
+			}
+
+			@if (!isSmall()) {
+				@for (dot of faceGeometry().minuteDots; track $index) {
+					<circle [attr.cx]="dot.x" [attr.cy]="dot.y" [attr.r]="minuteDotRadius()" class="minute-dot" />
+				}
+			}
+		}
+
+		@if (effectiveMarkers() === 'numbers') {
+			@for (number of faceGeometry().numbers; track $index) {
+				<text
+					[attr.x]="number.x"
+					[attr.y]="number.y"
+					[attr.font-size]="numberFontSize()"
+					[style.font-weight]="numberFontWeight()"
+					class="hour-number"
+					text-anchor="middle"
+					dominant-baseline="middle"
+				>
+					{{ number.text }}
+				</text>
+			}
+		}
+
+		@if (effectiveMarkers() === 'lines-numbers') {
+			@for (number of faceGeometry().cardinalNumbers; track $index) {
+				<text
+					[attr.x]="number.x"
+					[attr.y]="number.y"
+					[attr.font-size]="numberFontSize()"
+					[style.font-weight]="numberFontWeight()"
+					class="hour-number cardinal-number"
+					text-anchor="middle"
+					dominant-baseline="middle"
+				>
+					{{ number.text }}
+				</text>
+			}
+		}
+
+		@if (effectiveMarkers() === 'dots-numbers') {
+			@for (number of faceGeometry().cardinalNumbers; track $index) {
+				<text
+					[attr.x]="number.x"
+					[attr.y]="number.y"
+					[attr.font-size]="numberFontSize()"
+					[style.font-weight]="numberFontWeight()"
+					class="hour-number cardinal-number"
+					text-anchor="middle"
+					dominant-baseline="middle"
+				>
+					{{ number.text }}
+				</text>
+			}
+		}
+
+		@if (effectiveLabelText()) {
+			<text
+				[attr.x]="center()"
+				[attr.y]="labelY()"
+				[attr.font-size]="labelFontSize()"
+				class="clock-label"
+				text-anchor="middle"
+				dominant-baseline="middle"
+			>
+				{{ effectiveLabelText() }}
+			</text>
+		}
+
+		@if (isClassicHands()) {
+			@if (effectiveShowHour()) {
+				<line
+					[attr.x1]="center()"
+					[attr.y1]="center()"
+					[attr.x2]="hourHandX()"
+					[attr.y2]="hourHandY()"
+					[attr.stroke-width]="hourHandWidth()"
+					[class.smooth]="effectiveSmoothHands()"
+					class="hour-hand"
+				/>
+			}
+
+			@if (effectiveShowMinute()) {
+				<line
+					[attr.x1]="center()"
+					[attr.y1]="center()"
+					[attr.x2]="minuteHandX()"
+					[attr.y2]="minuteHandY()"
+					[attr.stroke-width]="minuteHandWidth()"
+					[class.smooth]="effectiveSmoothHands()"
+					class="minute-hand"
+				/>
+			}
+
+			@if (effectiveShowSecond()) {
+				<line
+					[attr.x1]="center()"
+					[attr.y1]="center()"
+					[attr.x2]="secondHandX()"
+					[attr.y2]="secondHandY()"
+					[attr.stroke-width]="secondHandWidth()"
+					[class.smooth]="effectiveSmoothHands()"
+					class="second-hand"
+				/>
+
+				@if (!isSmall()) {
+					<line
+						[attr.x1]="center()"
+						[attr.y1]="center()"
+						[attr.x2]="secondHandTailX()"
+						[attr.y2]="secondHandTailY()"
+						[attr.stroke-width]="secondHandWidth()"
+						[class.smooth]="effectiveSmoothHands()"
+						class="second-hand-tail"
+					/>
+				}
+			}
+		} @else {
+			@for (hand of shapedHands(); track hand.key) {
+				<g [attr.class]="hand.cssClass" [attr.transform]="hand.transform">
+					@for (part of hand.parts; track $index) {
+						<path
+							[attr.d]="part.d"
+							[attr.class]="'hand-' + part.kind"
+							[attr.stroke-width]="part.strokeWidth ?? null"
+							[attr.filter]="part.filter ? 'url(#' + glowFilterId + '-' + part.filter + ')' : null"
+							[attr.mask]="part.fade ? 'url(#' + glowFilterId + '-fade)' : null"
+							fill-rule="evenodd"
+						/>
+					}
+				</g>
+			}
+		}
+
+		@if (effectiveShowCenterRing()) {
+			<circle [attr.cx]="center()" [attr.cy]="center()" [attr.r]="centerDotRadius()" class="center-dot-outer" />
+		}
+		<circle [attr.cx]="center()" [attr.cy]="center()" [attr.r]="centerDotInnerRadius()" class="center-dot" />
 	</svg>
 
-	@if (digitalDisplay?.enabled) {
-		<div class="digital-display" [style.color]="digitalDisplay?.color">
-			<div class="digital-time">{{ digitalTime() }}</div>
-			@if (digitalDisplay?.showDate) {
-				<div class="digital-date">{{ digitalDate() }}</div>
-			}
-		</div>
+	@if (digitalDisplay; as digital) {
+		@if (digital.enabled) {
+			<div class="digital-display" [style.color]="digital.color">
+				<div class="digital-time">{{ digitalTime() }}</div>
+				@if (digital.showDate) {
+					<div class="digital-date">{{ digitalDate() }}</div>
+				}
+			</div>
+		}
 	}
 </div>

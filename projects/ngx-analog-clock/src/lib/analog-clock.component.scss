@@ -2,12 +2,53 @@
 
 .clock-container {
 	display: inline-block;
-	font-family: 'Google Sans', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+	font-family:
+		'Google Sans',
+		'Roboto',
+		-apple-system,
+		BlinkMacSystemFont,
+		sans-serif;
 	position: relative;
 }
 
 .analog-clock {
 	display: block;
+}
+
+// responsive: the clock takes the width that is available, up to its size, and keeps its shape.
+// Everything is drawn in the SVG's own coordinates, so the whole clock scales in proportion.
+:host(.ngx-analog-clock-responsive) {
+	display: inline-block;
+	max-width: 100%;
+}
+
+.clock-container.clock-responsive {
+	width: 100%;
+
+	.analog-clock {
+		width: 100%;
+		height: auto;
+	}
+
+	// The digital readout scales with the clock: its sizes are shares of the clock's width
+	// (cqw), equal to the fixed sizes at 200 px. Browsers without container query units
+	// ignore these declarations and keep the fixed sizes.
+	.digital-display {
+		container-type: inline-size;
+		margin-top: 0;
+
+		.digital-time {
+			margin-top: 12px;
+			margin-top: 6cqw;
+			font-size: 9cqw;
+			letter-spacing: 0.5cqw;
+		}
+
+		.digital-date {
+			margin-top: 2cqw;
+			font-size: 6cqw;
+		}
+	}
 }
 
 // Shaped hands (hands.style other than 'classic'). Each hand group gets its color
@@ -139,8 +180,7 @@
 // LIGHT THEME
 // ============================================
 .light-theme {
-	filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.12)) 
-			drop-shadow(0 1px 2px rgba(0, 0, 0, 0.08));
+	filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.12)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.08));
 
 	.glow-ring {
 		fill: none;
@@ -187,7 +227,6 @@
 	.cardinal-dot {
 		opacity: 1;
 	}
-
 
 	.hour-number {
 		fill: var(--number-color, #1f1f1f);
@@ -308,7 +347,6 @@
 		filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.3));
 	}
 
-
 	.hour-number {
 		fill: var(--number-color, #f5f5f5);
 		font-family: 'Google Sans', 'Roboto', sans-serif;
@@ -367,8 +405,7 @@
 // CUSTOM THEME
 // ============================================
 .custom-theme {
-	filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.12)) 
-			drop-shadow(0 1px 2px rgba(0, 0, 0, 0.08));
+	filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.12)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.08));
 
 	.glow-ring {
 		fill: none;
@@ -416,7 +453,6 @@
 	.cardinal-dot {
 		opacity: 1;
 	}
-
 
 	.hour-number {
 		fill: var(--number-color, #3c4043);
@@ -470,11 +506,13 @@
 	@include shaped-hands(#202124, #5f6368, #d93025, #f3efd6, (#ff1f6b, #00b4d8, #ff8a00));
 }
 .smooth {
-	transition: all 0.15s cubic-bezier(0.4, 0.0, 0.2, 1);
+	transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .small-size {
-	&.light-theme, &.dark-theme, &.custom-theme {
+	&.light-theme,
+	&.dark-theme,
+	&.custom-theme {
 		.clock-label {
 			font-size: 0.75em;
 		}
