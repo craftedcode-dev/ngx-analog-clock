@@ -196,11 +196,13 @@
 	border-radius: 12px;
 	background: var(--surface-2);
 	cursor: pointer;
-	transition: border-color 0.15s, background 0.15s;
+	transition:
+		border-color 0.15s,
+		background 0.15s;
 
-	// the library renders at least 100 px, so tiles draw at 100 and scale down
+	// tiles are responsive clocks drawn for 100 px (the library minimum) and shrunk to this width
 	ngx-analog-clock {
-		zoom: 0.64;
+		width: 64px;
 	}
 
 	span {
@@ -326,9 +328,12 @@
 	}
 }
 
+// A control with many options moves below its label instead of overflowing the panel
 .pg-seg-row {
+	flex-wrap: wrap;
+
 	.pg-seg {
-		flex: 1;
+		flex: 1 1 auto;
 	}
 }
 
@@ -713,6 +718,8 @@
 
 	// Fit any clock size into the pinned preview. The digital readout
 	// below the dial adds height (--pg-extra), so it counts too.
+	// The preview shows the config exactly as the user's app would (responsive or not),
+	// so it is fitted from outside with zoom instead of changing the clock itself
 	.pg-main {
 		display: grid;
 		place-items: center;

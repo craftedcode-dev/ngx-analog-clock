@@ -7,7 +7,7 @@ describe('AppComponent', () => {
 	beforeEach(() => {
 		TestBed.configureTestingModule({
 			imports: [AppComponent],
-			providers: [provideZonelessChangeDetection(), provideRouter([])]
+			providers: [provideZonelessChangeDetection(), provideRouter([])],
 		});
 	});
 

@@ -6,8 +6,23 @@ import { DESIGNS, DesignName } from '../../configs/designs';
 import { CodeBlock } from '../../shared/code-block';
 import { PgColor, PgSegmented, PgSlider, PgSwitch } from './playground-fields';
 import {
-	ColorKey, colorPath, componentCode, configCode, decodeConfig, designCheck, effectiveColor,
-	dialColor, encodeConfig, expandForPreview, getPath, isValidTimezone, normalize, parseColor, setPath, setValue, valueOf
+	ColorKey,
+	colorPath,
+	componentCode,
+	configCode,
+	decodeConfig,
+	designCheck,
+	effectiveColor,
+	dialColor,
+	encodeConfig,
+	expandForPreview,
+	getPath,
+	isValidTimezone,
+	normalize,
+	parseColor,
+	setPath,
+	setValue,
+	valueOf,
 } from './playground-state';
 
 type Tab = 'start' | 'hands' | 'dial' | 'colors' | 'extras';
@@ -20,23 +35,39 @@ const POSE = new Date(2026, 0, 1, 10, 10, 30);
 const BLANKS: { label: string; config: AnalogClockConfig }[] = [
 	{ label: 'Light', config: {} },
 	{ label: 'Dark', config: { theme: 'dark' } },
-	{ label: 'Custom', config: { theme: 'custom' } }
+	{ label: 'Custom', config: { theme: 'custom' } },
 ];
 
 const TIMEZONES = [
-	'local', 'UTC', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Belgrade', 'Europe/Moscow',
-	'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Sao_Paulo',
-	'Asia/Dubai', 'Asia/Kolkata', 'Asia/Singapore', 'Asia/Shanghai', 'Asia/Tokyo', 'Australia/Sydney', 'Pacific/Auckland'
+	'local',
+	'UTC',
+	'Europe/London',
+	'Europe/Paris',
+	'Europe/Berlin',
+	'Europe/Belgrade',
+	'Europe/Moscow',
+	'America/New_York',
+	'America/Chicago',
+	'America/Denver',
+	'America/Los_Angeles',
+	'America/Sao_Paulo',
+	'Asia/Dubai',
+	'Asia/Kolkata',
+	'Asia/Singapore',
+	'Asia/Shanghai',
+	'Asia/Tokyo',
+	'Australia/Sydney',
+	'Pacific/Auckland',
 ];
 
-const titleCase = (name: string) => name.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
+const titleCase = (name: string) => name.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 
 @Component({
 	selector: 'app-playground',
 	standalone: true,
 	imports: [AnalogClockComponent, CodeBlock, PgSlider, PgSwitch, PgSegmented, PgColor],
 	templateUrl: './playground.html',
-	styleUrl: './playground.scss'
+	styleUrl: './playground.scss',
 })
 export class Playground {
 	private readonly clockService = inject(ClockConfigService);
@@ -47,7 +78,7 @@ export class Playground {
 		{ id: 'hands', label: 'Hands' },
 		{ id: 'dial', label: 'Dial' },
 		{ id: 'colors', label: 'Colors' },
-		{ id: 'extras', label: 'Extras' }
+		{ id: 'extras', label: 'Extras' },
 	];
 	readonly tab = signal<Tab>('start');
 
@@ -87,7 +118,7 @@ export class Playground {
 	readonly stageOptions = [
 		{ value: 'light', label: 'Light' },
 		{ value: 'dark', label: 'Dark' },
-		{ value: 'grid', label: 'Grid' }
+		{ value: 'grid', label: 'Grid' },
 	];
 
 	/** Wrapped in an array so @for can recreate the clock on every change (see template) */
@@ -95,28 +126,43 @@ export class Playground {
 		const config = expandForPreview(this.config());
 		return this.posed() ? { ...config, time: POSE } : config;
 	});
-	readonly smallPreviews = computed(() => [150, 100].map(size => ({ size, config: { ...this.preview(), size } })));
+	readonly smallPreviews = computed(() => [150, 100].map((size) => ({ size, config: { ...this.preview(), size } })));
 
 	// ---------- Start tab ----------
-	readonly blanks = BLANKS.map(blank => ({ ...blank, preview: { ...blank.config, size: 100, time: POSE } }));
-	readonly designs = (Object.keys(DESIGNS) as DesignName[]).map(name => ({
+	readonly blanks = BLANKS.map((blank) => ({
+		...blank,
+		preview: { ...blank.config, size: 100, responsive: true, time: POSE },
+	}));
+	readonly designs = (Object.keys(DESIGNS) as DesignName[]).map((name) => ({
 		name,
 		label: titleCase(name),
 		config: DESIGNS[name] as AnalogClockConfig,
-		preview: { ...DESIGNS[name], size: 100, time: POSE } as AnalogClockConfig
+		preview: { ...DESIGNS[name], size: 100, responsive: true, time: POSE } as AnalogClockConfig,
 	}));
 
 	// ---------- Hands tab ----------
 	readonly handKeys: HandKey[] = ['hour', 'minute', 'second'];
 	readonly handTitles: Record<HandKey, string> = { hour: 'Hour hand', minute: 'Minute hand', second: 'Second hand' };
-	readonly widthLimits: Record<HandKey, [number, number, number]> = { hour: [2, 15, 0.5], minute: [1, 10, 0.5], second: [1, 5, 0.25] };
-	readonly styleOption = computed(() => HAND_STYLE_OPTIONS.find(option => option.value === this.val<HandStyle>('hands.style'))!);
+	readonly widthLimits: Record<HandKey, [number, number, number]> = {
+		hour: [2, 15, 0.5],
+		minute: [1, 10, 0.5],
+		second: [1, 5, 0.25],
+	};
+	readonly styleOption = computed(() =>
+		HAND_STYLE_OPTIONS.find((option) => option.value === this.val<HandStyle>('hands.style'))!,
+	);
 	readonly styleTiles = computed(() => {
 		const { label, digitalDisplay, ...base } = expandForPreview(this.config());
-		return HAND_STYLE_OPTIONS.map(option => ({
+		return HAND_STYLE_OPTIONS.map((option) => ({
 			value: option.value,
 			label: option.label,
-			preview: { ...base, size: 100, time: POSE, hands: { ...base.hands, style: option.value } } as AnalogClockConfig
+			preview: {
+				...base,
+				size: 100,
+				responsive: true,
+				time: POSE,
+				hands: { ...base.hands, style: option.value },
+			} as AnalogClockConfig,
 		}));
 	});
 
@@ -127,7 +173,7 @@ export class Playground {
 		{ value: 'numbers', label: 'Numbers' },
 		{ value: 'lines-numbers', label: 'Lines + 12' },
 		{ value: 'dots-numbers', label: 'Dots + 12' },
-		{ value: 'none', label: 'None' }
+		{ value: 'none', label: 'None' },
 	];
 	readonly hasNumerals = computed(() => this.val<string>('display.markers').includes('numbers'));
 	readonly hasMarkers = computed(() => !['none', 'numbers'].includes(this.val<string>('display.markers')));
@@ -150,19 +196,22 @@ export class Playground {
 	readonly codeTab = signal<'config' | 'component'>('config');
 	readonly codeOptions = [
 		{ value: 'config', label: 'Config' },
-		{ value: 'component', label: 'Component' }
+		{ value: 'component', label: 'Component' },
 	];
-	readonly code = computed(() => this.codeTab() === 'config' ? configCode(this.config()) : componentCode(this.config()));
+	readonly code = computed(() =>
+		this.codeTab() === 'config' ? configCode(this.config()) : componentCode(this.config()),
+	);
 	readonly notes = computed(() => designCheck(this.config()));
 	readonly shareCopied = signal(false);
 
 	constructor() {
 		const editingKey = this.clockService.currentEditingKey;
-		const shared = typeof location !== 'undefined' && location.hash.startsWith('#c=') ? decodeConfig(location.hash.slice(3)) : null;
+		const shared =
+			typeof location !== 'undefined' && location.hash.startsWith('#c=') ? decodeConfig(location.hash.slice(3)) : null;
 
 		if (editingKey) {
 			const config = this.clockService.getCurrentConfig() ?? START;
-			this.begin({ size: START.size, ...config }, titleCase(editingKey));
+			this.begin({ size: START.size, ...config }, this.clockService.currentEditingName ?? titleCase(editingKey));
 			this.tab.set('colors');
 			this.clockService.clearEditingKey();
 		} else if (shared) {
@@ -177,7 +226,10 @@ export class Playground {
 			const hash = `#c=${encodeConfig(this.config())}`;
 			clearTimeout(timer);
 			// Full path: a bare '#…' resolves against <base href> and would point at the home page
-			timer = setTimeout(() => history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`), 250);
+			timer = setTimeout(
+				() => history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`),
+				250,
+			);
 		});
 		inject(DestroyRef).onDestroy(() => clearTimeout(timer));
 	}
@@ -289,7 +341,7 @@ export class Playground {
 	undo(): void {
 		const past = this.past();
 		if (!past.length) return;
-		this.future.update(future => [this.config(), ...future]);
+		this.future.update((future) => [this.config(), ...future]);
 		this.config.set(past[past.length - 1]);
 		this.past.set(past.slice(0, -1));
 		this.lastPath = '';
@@ -299,7 +351,7 @@ export class Playground {
 	redo(): void {
 		const [next, ...rest] = this.future();
 		if (!next) return;
-		this.past.update(past => [...past, this.config()]);
+		this.past.update((past) => [...past, this.config()]);
 		this.config.set(next);
 		this.future.set(rest);
 		this.lastPath = '';
@@ -340,7 +392,7 @@ export class Playground {
 		const now = Date.now();
 		const sameGesture = !!path && path === this.lastPath && now - this.lastEdit < 800;
 		if (!sameGesture) {
-			this.past.update(past => [...past.slice(-99), this.config()]);
+			this.past.update((past) => [...past.slice(-99), this.config()]);
 		}
 		this.future.set([]);
 		this.config.set(next);
@@ -354,5 +406,5 @@ function darken(color: string): string {
 	const rgba = parseColor(color);
 	if (!rgba) return '#000000';
 	const [r, g, b] = rgba.map((n, i) => (i < 3 ? Math.round(n * 0.78) : n));
-	return '#' + [r, g, b].map(n => n.toString(16).padStart(2, '0')).join('');
+	return '#' + [r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('');
 }

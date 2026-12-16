@@ -3,10 +3,20 @@ import { provideRouter } from '@angular/router';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { Playground } from './playground';
 import {
-	componentCode, configCode, contrast, decodeConfig, designCheck, encodeConfig, expandForPreview,
-	normalize, setPath, setValue, toHex
+	componentCode,
+	configCode,
+	contrast,
+	decodeConfig,
+	designCheck,
+	encodeConfig,
+	expandForPreview,
+	normalize,
+	setPath,
+	setValue,
+	toHex,
 } from './playground-state';
 import { ClockConfigService } from '../../services/clock-config.service';
+import { DESIGNS } from '../../configs/designs';
 
 describe('playground state', () => {
 	it('setPath writes immutably and prunes empty objects', () => {
@@ -24,8 +34,9 @@ describe('playground state', () => {
 	});
 
 	it('normalize removes explicit defaults', () => {
-		expect(normalize({ theme: 'light', hands: { smooth: true, style: 'classic' }, display: { markers: 'dots' } }))
-			.toEqual({ display: { markers: 'dots' } });
+		expect(
+			normalize({ theme: 'light', hands: { smooth: true, style: 'classic' }, display: { markers: 'dots' } }),
+		).toEqual({ display: { markers: 'dots' } });
 	});
 
 	it('share links round-trip, including non-ASCII text', () => {
@@ -39,7 +50,7 @@ describe('playground state', () => {
 		const preview = expandForPreview({});
 		expect(preview.hands?.style).toBe('classic');
 		expect(preview.hands?.hour).toEqual({ show: true, length: 0.55, width: 6 });
-		expect('numberSize' in preview.display!).toBeTrue();
+		expect('numberSize' in preview.display!).toBe(true);
 		expect(preview.customColors).toEqual({});
 	});
 
@@ -50,18 +61,25 @@ describe('playground state', () => {
 		expect(contrast('nope', '#ffffff')).toBeNull();
 	});
 
+	it('no built-in design gets a design check warning', () => {
+		const flagged = Object.entries(DESIGNS)
+			.filter(([, config]) => designCheck(config).some((note) => note.level === 'warn'))
+			.map(([name]) => name);
+		expect(flagged).toEqual([]);
+	});
+
 	it('design check warns about numerals, hierarchy, contrast and timezones', () => {
 		expect(designCheck({})).toEqual([]);
 		const texts = designCheck({
 			timezone: 'Mars/Base',
 			hands: { hour: { length: 0.8 }, minute: { length: 0.78 } },
 			display: { markers: 'lines-numbers' },
-			customColors: { background: '#ffffff', hands: { hour: '#f4f4f4' } }
-		}).map(note => note.text);
-		expect(texts.some(t => t.includes('numerals'))).toBeTrue();
-		expect(texts.some(t => t.includes('as long as the minute hand'))).toBeTrue();
-		expect(texts.some(t => t.includes('Low contrast'))).toBeTrue();
-		expect(texts.some(t => t.includes('Mars/Base'))).toBeTrue();
+			customColors: { background: '#ffffff', hands: { hour: '#f4f4f4' } },
+		}).map((note) => note.text);
+		expect(texts.some((t) => t.includes('numerals'))).toBe(true);
+		expect(texts.some((t) => t.includes('as long as the minute hand'))).toBe(true);
+		expect(texts.some((t) => t.includes('Low contrast'))).toBe(true);
+		expect(texts.some((t) => t.includes('Mars/Base'))).toBe(true);
 	});
 
 	it('generates config and standalone component code', () => {
@@ -79,7 +97,7 @@ describe('Playground', () => {
 		history.replaceState(null, '', location.pathname);
 		TestBed.configureTestingModule({
 			imports: [Playground],
-			providers: [provideZonelessChangeDetection(), provideRouter([])]
+			providers: [provideZonelessChangeDetection(), provideRouter([])],
 		});
 	});
 
@@ -108,12 +126,12 @@ describe('Playground', () => {
 		expect(playground.config()).toEqual({ size: 280, hands: { hour: { width: 8 } } });
 		playground.undo();
 		expect(playground.config()).toEqual({ size: 280 });
-		expect(playground.canUndo()).toBeFalse();
+		expect(playground.canUndo()).toBe(false);
 
 		playground.redo();
 		playground.redo();
 		expect(playground.config().display?.markers).toBe('dots');
-		expect(playground.canRedo()).toBeFalse();
+		expect(playground.canRedo()).toBe(false);
 	});
 
 	it('loads a design, keeps the size and resets back to it', () => {
@@ -131,7 +149,9 @@ describe('Playground', () => {
 		const playground = create().componentInstance;
 		playground.setColor('background', '#336699');
 		playground.setBackgroundMode('gradient');
-		expect(playground.config().customColors).toEqual({ backgroundGradient: { type: 'radial', start: '#336699', end: '#285077' } });
+		expect(playground.config().customColors).toEqual({
+			backgroundGradient: { type: 'radial', start: '#336699', end: '#285077' },
+		});
 		playground.setBackgroundMode('solid');
 		expect(playground.config().customColors).toEqual({ background: '#336699' });
 	});
@@ -140,7 +160,7 @@ describe('Playground', () => {
 		const playground = create().componentInstance;
 		playground.setTimezone('Europe/Bel');
 		expect(playground.config().timezone).toBeUndefined();
-		expect(playground.timezoneInvalid()).toBeTrue();
+		expect(playground.timezoneInvalid()).toBe(true);
 		playground.setTimezone('Europe/Belgrade');
 		expect(playground.config().timezone).toBe('Europe/Belgrade');
 
@@ -167,5 +187,15 @@ describe('Playground', () => {
 		expect(playground.config().hands?.style).toBe('neon');
 		expect(playground.tab()).toBe('colors');
 		expect(service.currentEditingKey).toBeNull();
+	});
+
+	it('names the showcase clock the way the showcase does', () => {
+		const service = TestBed.inject(ClockConfigService);
+		service.setEditingKey('classicBlackWhite', 'Military');
+		expect(create().componentInstance.originName()).toBe('Military');
+		expect(service.currentEditingName).toBeNull();
+
+		service.setEditingKey('nmMiami');
+		expect(create().componentInstance.originName()).toBe('Nm Miami');
 	});
 });

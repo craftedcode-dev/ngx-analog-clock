@@ -14,13 +14,15 @@ import { highlight } from './highlight';
 			</div>
 			<pre [innerHTML]="html()"></pre>
 		</div>
-	`
+	`,
 })
 export class CodeBlock {
 	private readonly source = signal('');
 
 	@Input() title = '';
-	@Input({ required: true }) set code(value: string) { this.source.set(value.trim()); }
+	@Input({ required: true }) set code(value: string) {
+		this.source.set(value.trim());
+	}
 
 	readonly html = computed(() => highlight(this.source()));
 	readonly copied = signal(false);

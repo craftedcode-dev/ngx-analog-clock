@@ -4,7 +4,9 @@
 			<div class="nav-group">
 				<div class="nav-title">{{ group.group }}</div>
 				@for (item of group.items; track item.id) {
-					<button type="button" class="nav-item" [class.active]="active() === item.id" (click)="scrollTo(item.id)">{{ item.label }}</button>
+					<button type="button" class="nav-item" [class.active]="active() === item.id" (click)="scrollTo(item.id)">
+						{{ item.label }}
+					</button>
 				}
 			</div>
 		}
@@ -15,7 +17,15 @@
 		<div class="toc-track">
 			@for (group of nav; track group.group) {
 				@for (item of group.items; track item.id) {
-					<button type="button" class="toc-chip" [class.active]="active() === item.id" [attr.data-id]="item.id" (click)="scrollTo(item.id)">{{ item.label }}</button>
+					<button
+						type="button"
+						class="toc-chip"
+						[class.active]="active() === item.id"
+						[attr.data-id]="item.id"
+						(click)="scrollTo(item.id)"
+					>
+						{{ item.label }}
+					</button>
 				}
 			}
 		</div>
@@ -26,8 +36,8 @@
 			<span class="eyebrow">Documentation</span>
 			<h1>ngx-analog-clock</h1>
 			<p class="lead">
-				An analog clock component for Angular 17+. Drop it in with no config, copy one of 30 ready-made designs,
-				or design your own. Standalone, signal-based, SSR-safe.
+				An analog clock component for Angular 17+. Drop it in with no config, copy one of 30 ready-made designs, or
+				design your own. Standalone, signal-based, SSR-safe.
 			</p>
 		</header>
 
@@ -40,20 +50,35 @@
 
 		<section id="first-clock">
 			<h2>Your first clock</h2>
-			<p>Import the standalone component and add the tag. With no options you get a 200&nbsp;px light clock with smooth hands.</p>
+			<p>
+				Import the standalone component and add the tag. With no options you get a 200&nbsp;px light clock with smooth
+				hands.
+			</p>
 			<div class="split">
 				<app-code title="app.component.ts" [code]="code.first" />
-				<div class="preview"><ngx-analog-clock [config]="{ size: 170 }" /></div>
+				<div class="preview"><ngx-analog-clock [config]="{ size: 170, responsive: true }" /></div>
 			</div>
 		</section>
 
 		<section id="configure">
 			<h2>Configure</h2>
-			<p>Pass one <code class="inline">AnalogClockConfig</code> object to <code class="inline">[config]</code>. Every option is optional.</p>
+			<p>
+				Pass one <code class="inline">AnalogClockConfig</code> object to <code class="inline">[config]</code>. Every
+				option is optional.
+			</p>
 			<div class="split">
 				<app-code title="clock.component.ts" [code]="code.configure" />
 				<div class="preview dark">
-					<ngx-analog-clock [config]="{ size: 170, theme: 'dark', hands: { style: 'capsule' }, display: { markers: 'dots' }, digitalDisplay: { enabled: true, format: '24h' } }" />
+					<ngx-analog-clock
+						[config]="{
+							size: 170,
+							responsive: true,
+							theme: 'dark',
+							hands: { style: 'capsule' },
+							display: { markers: 'dots' },
+							digitalDisplay: { enabled: true, format: '24h' },
+						}"
+					/>
 				</div>
 			</div>
 			<p>Each top-level option is also its own input, handy for one-off values:</p>
@@ -63,8 +88,8 @@
 		<section id="designs">
 			<h2>Ready-made designs</h2>
 			<p>
-				Thirty designer-tuned configs to start from. They are not part of the package: copy the config
-				into your code, so it stays yours and never changes under you on an update.
+				Thirty designer-tuned configs to start from. They are not part of the package: copy the config into your code,
+				so it stays yours and never changes under you on an update.
 			</p>
 			<app-code title="clock.component.ts" [code]="code.designs" />
 			<p class="note">Click a design to copy its config.</p>
@@ -82,18 +107,22 @@
 		<section id="hand-styles">
 			<h2>Hand styles</h2>
 			<p>
-				<code class="inline">hands.style</code> sets the shape of all three hands. Colors, lengths and widths still apply;
-				the suggested widths are a good starting point.
+				<code class="inline">hands.style</code> sets the shape of all three hands. Colors, lengths and widths still
+				apply; the suggested widths are a good starting point.
 			</p>
 			<div class="styles">
 				@for (style of handStyles; track style.value) {
 					<div class="style-row">
 						<div class="style-clock"><ngx-analog-clock [config]="style.preview" /></div>
 						<div class="style-text">
-							<h3>{{ style.label }} <code>'{{ style.value }}'</code></h3>
+							<h3>
+								{{ style.label }} <code>'{{ style.value }}'</code>
+							</h3>
 							<p>{{ style.description }}</p>
 							<p class="tip">{{ style.tip }}</p>
-							<p class="widths">Suggested widths: hour {{ style.widths[0] }}, minute {{ style.widths[1] }}, second {{ style.widths[2] }}</p>
+							<p class="widths">
+								Suggested widths: hour {{ style.widths[0] }}, minute {{ style.widths[1] }}, second {{ style.widths[2] }}
+							</p>
 						</div>
 					</div>
 				}
@@ -105,7 +134,9 @@
 			<p>Rules that make a clock look designed rather than assembled. They apply to people and AI assistants alike.</p>
 			<ol class="guide">
 				@for (rule of guide; track rule.title) {
-					<li><strong>{{ rule.title }}.</strong> {{ rule.text }}</li>
+					<li>
+						<strong>{{ rule.title }}.</strong> {{ rule.text }}
+					</li>
 				}
 			</ol>
 		</section>
@@ -116,7 +147,27 @@
 			<div class="split">
 				<app-code title="midnight-gold.ts" [code]="code.recipe" />
 				<div class="preview dark">
-					<ngx-analog-clock [config]="{ size: 170, theme: 'custom', hands: { style: 'leaf', hour: { length: 0.52, width: 7 }, minute: { length: 0.78, width: 6 }, second: { length: 0.86, width: 1.5 } }, display: { markers: 'dots', hourMarkerWidth: 3, minuteMarkerWidth: 0, showBorder: true, borderWidth: 3 }, customColors: { backgroundGradient: { type: 'radial', start: '#1d2f55', end: '#0a1428' }, border: '#c9a959', hands: { hour: '#e3c77a', minute: '#e3c77a', second: '#e3c77a' }, markers: { hour: '#e3c77a' }, center: { dot: '#e3c77a' } } }" />
+					<ngx-analog-clock
+						[config]="{
+							size: 170,
+							responsive: true,
+							theme: 'custom',
+							hands: {
+								style: 'leaf',
+								hour: { length: 0.52, width: 7 },
+								minute: { length: 0.78, width: 6 },
+								second: { length: 0.86, width: 1.5 },
+							},
+							display: { markers: 'dots', hourMarkerWidth: 3, minuteMarkerWidth: 0, showBorder: true, borderWidth: 3 },
+							customColors: {
+								backgroundGradient: { type: 'radial', start: '#1d2f55', end: '#0a1428' },
+								border: '#c9a959',
+								hands: { hour: '#e3c77a', minute: '#e3c77a', second: '#e3c77a' },
+								markers: { hour: '#e3c77a' },
+								center: { dot: '#e3c77a' },
+							},
+						}"
+					/>
 				</div>
 			</div>
 		</section>
@@ -124,7 +175,10 @@
 		<!-- ===================== API ===================== -->
 		<section id="inputs">
 			<h2>Inputs &amp; outputs</h2>
-			<p>Selector <code class="inline">ngx-analog-clock</code>, component <code class="inline">AnalogClockComponent</code>.</p>
+			<p>
+				Selector <code class="inline">ngx-analog-clock</code>, component
+				<code class="inline">AnalogClockComponent</code>.
+			</p>
 			<ng-container *ngTemplateOutlet="table; context: { rows: inputs, head: 'Input' }" />
 			<ng-container *ngTemplateOutlet="table; context: { rows: outputs, head: 'Output', noDefault: true }" />
 			<app-code title="template" [code]="code.events" />
@@ -133,18 +187,22 @@
 		<section id="config">
 			<h2>AnalogClockConfig</h2>
 			<p>
-				The same keys as the inputs above. When you change <code class="inline">[config]</code>, <code class="inline">hands</code> and
-				<code class="inline">display</code> are merged with the previous values; every other key replaces its previous value.
+				The same keys as the inputs above. When you change <code class="inline">[config]</code>,
+				<code class="inline">hands</code> and <code class="inline">display</code> are merged with the previous values;
+				every other key replaces its previous value.
 			</p>
 			<p>
-				<strong>Switching between whole designs at runtime?</strong> Because of that merge, a key the new design leaves out
-				keeps its old value, e.g. <code class="inline">hands.style: 'arc'</code> stays when the next design has no style.
-				Recreate the clock per design instead, so it starts clean:
+				<strong>Switching between whole designs at runtime?</strong> Because of that merge, a key the new design leaves
+				out keeps its old value, e.g. <code class="inline">hands.style: 'arc'</code> stays when the next design has no
+				style. Recreate the clock per design instead, so it starts clean:
 			</p>
 			<app-code title="template" [code]="code.switching" />
-			<p>Exported types: <code class="inline">AnalogClockConfig</code>, <code class="inline">HandConfig</code>, <code class="inline">HandStyle</code>,
-				<code class="inline">DisplayConfig</code>, <code class="inline">ClockCustomColors</code>, <code class="inline">GradientConfig</code>,
-				<code class="inline">DigitalDisplayConfig</code>, <code class="inline">LabelConfig</code>.</p>
+			<p>
+				Exported types: <code class="inline">AnalogClockConfig</code>, <code class="inline">HandConfig</code>,
+				<code class="inline">HandStyle</code>, <code class="inline">DisplayConfig</code>,
+				<code class="inline">ClockCustomColors</code>, <code class="inline">GradientConfig</code>,
+				<code class="inline">DigitalDisplayConfig</code>, <code class="inline">LabelConfig</code>.
+			</p>
 		</section>
 
 		<section id="hands-api">
@@ -187,10 +245,12 @@
 		<section id="styling">
 			<h2>Themes &amp; CSS</h2>
 			<p>
-				<code class="inline">'light'</code> and <code class="inline">'dark'</code> are complete looks. <code class="inline">'custom'</code> starts
-				neutral for your own colors. <code class="inline">customColors</code> works with every theme, so you can also tint light or dark.
-				For anything else, add a class with <code class="inline">customClass</code> and style the clock's elements, for example
-				<code class="inline">.hour-number</code>, <code class="inline">.clock-label</code> or <code class="inline">.digital-time</code>.
+				<code class="inline">'light'</code> and <code class="inline">'dark'</code> are complete looks.
+				<code class="inline">'custom'</code> starts neutral for your own colors.
+				<code class="inline">customColors</code> works with every theme, so you can also tint light or dark. For
+				anything else, add a class with <code class="inline">customClass</code> and style the clock's elements, for
+				example <code class="inline">.hour-number</code>, <code class="inline">.clock-label</code> or
+				<code class="inline">.digital-time</code>.
 			</p>
 			<app-code title="clock.component.ts" [code]="code.styling" />
 		</section>
@@ -200,8 +260,14 @@
 			<ul class="plain">
 				<li>All clocks share one animation loop (about 30 fps) and one timer for second updates.</li>
 				<li>Clocks outside the viewport stop animating and catch up when visible again.</li>
-				<li><code class="inline">hands.smooth: false</code> renders once per second, the lightest option for dashboards with many clocks.</li>
-				<li>OnPush with signals. Rendering runs outside Angular's zone; outputs are emitted inside it.</li>
+				<li>
+					<code class="inline">hands.smooth: false</code> renders once per second, the lightest option for dashboards
+					with many clocks.
+				</li>
+				<li>
+					OnPush with signals. Smooth hands are moved by writing to the SVG directly, so an animation frame never runs
+					change detection; the template renders once per second.
+				</li>
 				<li>Server rendering outputs a static clock; it starts ticking after hydration in the browser.</li>
 			</ul>
 		</section>
@@ -209,13 +275,14 @@
 		<section id="ai">
 			<h2>For AI assistants</h2>
 			<p>
-				A compact, plain-text version of these docs is available at <a href="llms.txt">/llms.txt</a>. Point your assistant to it,
-				or paste this into your prompt:
+				A compact, plain-text version of these docs is available at <a href="llms.txt">/llms.txt</a>. Point your
+				assistant to it, or paste this into your prompt:
 			</p>
 			<blockquote class="prompt">
-				Use @craftedcode-dev/ngx-analog-clock. Start from the design in /llms.txt that matches the mood, copy its config and adjust it.
-				Follow the design guide: one accent color, soft minute markers, hour hand shorter and wider than the minute hand,
-				minute hand ≤ 0.72 when numerals are shown, and the suggested widths for the chosen hands.style.
+				Use @craftedcode-dev/ngx-analog-clock. Start from the design in /llms.txt that matches the mood, copy its config
+				and adjust it. Follow the design guide: one accent color, soft minute markers, hour hand shorter and wider than
+				the minute hand, minute hand ≤ 0.72 when numerals are shown, and the suggested widths for the chosen
+				hands.style.
 			</blockquote>
 		</section>
 	</article>
@@ -225,14 +292,29 @@
 	<div class="table-wrap">
 		<table>
 			<thead>
-				<tr><th>{{ head }}</th><th>Type</th>@if (!noDefault) {<th>Default</th>}<th>Description</th></tr>
+				<tr>
+					<th>{{ head }}</th>
+					<th>Type</th>
+					@if (!noDefault) {
+						<th>Default</th>
+					}
+					<th>Description</th>
+				</tr>
 			</thead>
 			<tbody>
 				@for (row of rows; track row.name) {
 					<tr>
-						<td><code>{{ row.name }}</code></td>
-						<td><code class="type">{{ row.type }}</code></td>
-						@if (!noDefault) {<td><code class="type">{{ row.def }}</code></td>}
+						<td>
+							<code>{{ row.name }}</code>
+						</td>
+						<td>
+							<code class="type">{{ row.type }}</code>
+						</td>
+						@if (!noDefault) {
+							<td>
+								<code class="type">{{ row.def }}</code>
+							</td>
+						}
 						<td>{{ row.desc }}</td>
 					</tr>
 				}

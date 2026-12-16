@@ -66,7 +66,9 @@
 	border: 1px solid var(--border);
 	border-radius: var(--radius);
 	overflow: hidden;
-	transition: box-shadow 0.2s, transform 0.2s;
+	transition:
+		box-shadow 0.2s,
+		transform 0.2s;
 
 	&:hover {
 		box-shadow: var(--shadow);
@@ -277,7 +279,7 @@
 		font-size: 21px;
 	}
 
-	// Two compact cards per row; the clock is scaled down as a whole
+	// Two compact cards per row; the responsive clocks shrink to the width given here
 	.sc-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 10px;
@@ -291,7 +293,7 @@
 		height: 150px;
 
 		ngx-analog-clock {
-			zoom: 0.6;
+			width: 106px;
 		}
 	}
 
@@ -353,7 +355,11 @@
 			height: 200px;
 
 			ngx-analog-clock {
-				zoom: 0.75;
+				width: 165px;
+
+				&:has(.digital-display) {
+					width: 140px;
+				}
 			}
 		}
 	}
@@ -371,6 +377,6 @@
 
 @media (max-width: 360px) {
 	.sc-stage ngx-analog-clock {
-		zoom: 0.52;
+		width: 92px;
 	}
 }

@@ -131,7 +131,10 @@ a {
 	border: 1px solid var(--border-strong);
 	background: var(--surface);
 	color: var(--text);
-	transition: background 0.15s, border-color 0.15s, transform 0.15s;
+	transition:
+		background 0.15s,
+		border-color 0.15s,
+		transform 0.15s;
 
 	&:hover {
 		background: var(--surface-2);
@@ -262,13 +265,28 @@ app-code {
 	}
 
 	// Syntax colors used by highlight()
-	.t-k { color: #c4a7ff; }
-	.t-s { color: #8ee6b8; }
-	.t-n { color: #ffb86b; }
-	.t-c { color: #6b6b7b; font-style: italic; }
-	.t-t { color: #7cc7ff; }
-	.t-a { color: #ffd479; }
-	.t-p { color: #f78fb3; }
+	.t-k {
+		color: #c4a7ff;
+	}
+	.t-s {
+		color: #8ee6b8;
+	}
+	.t-n {
+		color: #ffb86b;
+	}
+	.t-c {
+		color: #6b6b7b;
+		font-style: italic;
+	}
+	.t-t {
+		color: #7cc7ff;
+	}
+	.t-a {
+		color: #ffd479;
+	}
+	.t-p {
+		color: #f78fb3;
+	}
 }
 
 code.inline {
@@ -315,5 +333,6 @@ code.inline {
 // ---------- Vintage serif numerals (clock customClass) ----------
 .clock-vintage .hour-number,
 .clock-vintage .clock-label {
-	font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', serif !important;
+	font-family:
+		'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', serif !important;
 }

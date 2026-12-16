@@ -7,7 +7,7 @@ describe('Home', () => {
 	beforeEach(() => {
 		TestBed.configureTestingModule({
 			imports: [Home],
-			providers: [provideZonelessChangeDetection(), provideRouter([])]
+			providers: [provideZonelessChangeDetection(), provideRouter([])],
 		});
 	});
 
@@ -15,7 +15,7 @@ describe('Home', () => {
 		const fixture = TestBed.createComponent(Home);
 		fixture.detectChanges();
 		expect(fixture.componentInstance.heroClocks.length).toBe(5);
-		expect(fixture.componentInstance.heroClocks.every(clock => clock.size >= 100)).toBeTrue();
+		expect(fixture.componentInstance.heroClocks.every((clock) => clock.size >= 100)).toBe(true);
 		expect(fixture.nativeElement.querySelectorAll('ngx-analog-clock').length).toBeGreaterThan(5);
 	});
 

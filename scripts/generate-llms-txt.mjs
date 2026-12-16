@@ -9,12 +9,12 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = path => readFileSync(join(root, path), 'utf8');
+const read = (path) => readFileSync(join(root, path), 'utf8');
 
 /** Transpiles a TS module and returns its exports (type-only imports are dropped by the compiler) */
 function load(path) {
 	const js = ts.transpileModule(read(path), {
-		compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
+		compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 	}).outputText;
 	const module = { exports: {} };
 	new Function('module', 'exports', 'require', js)(module, module.exports, () => ({}));
@@ -29,21 +29,22 @@ const { DESIGN_GUIDE } = load('projects/demo/src/app/configs/design-guide.ts');
 
 // Design descriptions are the doc comments above each key
 const designDocs = Object.fromEntries(
-	[...read(designsPath).matchAll(/\/\*\* ([^*]+) \*\/\n\t(\w+):/g)].map(([, doc, name]) => [name, doc.trim()])
+	[...read(designsPath).matchAll(/\/\*\* ([^*]+) \*\/\n\t(\w+):/g)].map(([, doc, name]) => [name, doc.trim()]),
 );
 
 /** One-line TS object literal: unquoted keys, single-quoted strings */
-const literal = value => JSON.stringify(value)
-	.replace(/"(\w+)":/g, '$1: ')
-	.replace(/"/g, "'")
-	.replace(/,(?=\S)/g, ', ')
-	.replace(/\{(?=\S)/g, '{ ')
-	.replace(/(?<=\S)\}/g, ' }');
-const designLines = Object.entries(DESIGNS).map(([name, config]) =>
-	`### ${name}\n${designDocs[name] ?? ''}\n${literal(config)}`
+const literal = (value) =>
+	JSON.stringify(value)
+		.replace(/"(\w+)":/g, '$1: ')
+		.replace(/"/g, "'")
+		.replace(/,(?=\S)/g, ', ')
+		.replace(/\{(?=\S)/g, '{ ')
+		.replace(/(?<=\S)\}/g, ' }');
+const designLines = Object.entries(DESIGNS).map(
+	([name, config]) => `### ${name}\n${designDocs[name] ?? ''}\n${literal(config)}`,
 );
-const styleLines = HAND_STYLE_OPTIONS.map(s =>
-	`- '${s.value}': ${s.description} ${s.tip} Suggested widths (hour/minute/second): ${s.widths.join(' / ')}.`
+const styleLines = HAND_STYLE_OPTIONS.map(
+	(s) => `- '${s.value}': ${s.description} ${s.tip} Suggested widths (hour/minute/second): ${s.widths.join(' / ')}.`,
 );
 const guideLines = DESIGN_GUIDE.map((rule, i) => `${i + 1}. ${rule.title}. ${rule.text}`);
 
@@ -85,19 +86,24 @@ ${guideLines.join('\n')}
 Selector: ngx-analog-clock. Inputs: config (all options in one object) or the same keys as separate inputs.
 Outputs: tick (Date, every second), hourChange (number 0-23, on change and once on start).
 When [config] changes, hands and display are merged with previous values; other keys replace them.
+A key that is left out or undefined keeps its value; to remove an option use its own input, e.g. [time]="undefined" returns to the live clock.
 To switch between whole designs at runtime, recreate the clock so nothing carries over:
   @for (config of [clock]; track config) { <ngx-analog-clock [config]="config" /> }
 
 interface AnalogClockConfig {
   size?: number;                       // px, min 100, default 200
+  responsive?: boolean;                // default false; true draws the clock as designed for 200px and scales it to size (same proportions at any size, shrinks on phones, may be < 100)
   theme?: 'light' | 'dark' | 'custom'; // default 'light'; use 'custom' with your own background
   timezone?: string;                   // 'local' (default) or IANA, e.g. 'Europe/Belgrade'
   time?: Date;                         // fixed time instead of the live clock (timers: pass a new Date)
+  ariaLabel?: string;                  // screen reader text, {time} is replaced by the shown time; default 'Current time: {time}'
   customClass?: string;                // CSS class on the container (style .hour-number, .clock-label, .digital-time)
   hands?: {
     style?: 'classic' | 'sword' | 'leaf' | 'arrow' | 'pomme' | 'diver' | 'neon' | 'compass'
           | 'dauphine' | 'capsule' | 'glass' | 'segment' | 'fade' | 'arc';   // default 'classic'
     smooth?: boolean;                  // default true; false ticks once per second
+    secondMotion?: 'smooth' | 'step' | 'glide' | 'bounce';   // second hand only; default follows smooth.
+                                       // glide = rests on each second, then travels softly to the next, bounce = jump with a short swing (quartz)
     hour?:   { show?: boolean; length?: number /* 0-1, default 0.55 */; width?: number /* 2-15, default 6 */ };
     minute?: { show?: boolean; length?: number /* 0-1, default 0.7 */;  width?: number /* 1-10, default 6 */ };
     second?: { show?: boolean; length?: number /* 0-1, default 0.8 */;  width?: number /* 1-5, default 4 */ };
@@ -132,4 +138,6 @@ interface AnalogClockConfig {
 `;
 
 writeFileSync(join(root, 'projects/demo/public/llms.txt'), text);
-console.log(`llms.txt written: ${Object.keys(DESIGNS).length} designs, ${HAND_STYLE_OPTIONS.length} hand styles, ${DESIGN_GUIDE.length} rules`);
+console.log(
+	`llms.txt written: ${Object.keys(DESIGNS).length} designs, ${HAND_STYLE_OPTIONS.length} hand styles, ${DESIGN_GUIDE.length} rules`,
+);

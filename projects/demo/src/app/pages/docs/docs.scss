@@ -255,9 +255,7 @@
 
 .style-clock {
 	flex: none;
-	padding: 6px;
-	border-radius: 50%;
-	background: var(--bg-soft);
+	display: flex;
 }
 
 // Phones: smaller preview next to the text so the description gets the width
@@ -268,18 +266,9 @@
 		padding: 14px;
 	}
 
-	.style-clock {
-		padding: 4px;
-
-		::ng-deep .clock-container {
-			width: 76px !important;
-			height: 76px !important;
-		}
-
-		::ng-deep svg {
-			width: 100%;
-			height: 100%;
-		}
+	// The previews are responsive clocks, so they shrink to this width
+	.style-clock ngx-analog-clock {
+		width: 76px;
 	}
 
 	.style-text {

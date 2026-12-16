@@ -10,12 +10,19 @@ import { toHex } from './playground-state';
 	template: `
 		<label class="pg-field" [class.is-set]="isSet">
 			<span class="pg-field-label">{{ label }}</span>
-			<input type="range" [min]="min" [max]="max" [step]="step" [value]="value" [disabled]="disabled"
+			<input
+				type="range"
+				[min]="min"
+				[max]="max"
+				[step]="step"
+				[value]="value"
+				[disabled]="disabled"
 				[style.--fill]="fill"
-				(input)="valueChange.emit(+$any($event.target).value)" />
+				(input)="valueChange.emit(+$any($event.target).value)"
+			/>
 			<span class="pg-field-value">{{ display }}</span>
 		</label>
-	`
+	`,
 })
 export class PgSlider {
 	@Input({ required: true }) label!: string;
@@ -46,10 +53,18 @@ export class PgSlider {
 	template: `
 		<label class="pg-field pg-switch-row" [class.is-set]="isSet">
 			<span class="pg-field-label">{{ label }}</span>
-			<button type="button" role="switch" class="pg-switch" [attr.aria-checked]="value" [disabled]="disabled"
-				(click)="valueChange.emit(!value)"><span></span></button>
+			<button
+				type="button"
+				role="switch"
+				class="pg-switch"
+				[attr.aria-checked]="value"
+				[disabled]="disabled"
+				(click)="valueChange.emit(!value)"
+			>
+				<span></span>
+			</button>
 		</label>
-	`
+	`,
 })
 export class PgSwitch {
 	@Input({ required: true }) label!: string;
@@ -70,12 +85,19 @@ export class PgSwitch {
 			}
 			<div class="pg-seg" role="radiogroup" [attr.aria-label]="label">
 				@for (option of options; track option.value) {
-					<button type="button" role="radio" [attr.aria-checked]="option.value === value" [class.active]="option.value === value"
-						(click)="valueChange.emit(option.value)">{{ option.label }}</button>
+					<button
+						type="button"
+						role="radio"
+						[attr.aria-checked]="option.value === value"
+						[class.active]="option.value === value"
+						(click)="valueChange.emit(option.value)"
+					>
+						{{ option.label }}
+					</button>
 				}
 			</div>
 		</div>
-	`
+	`,
 })
 export class PgSegmented {
 	@Input() label = '';
@@ -96,12 +118,26 @@ export class PgSegmented {
 				<span [style.background]="value || fallback"></span>
 				<input type="color" [value]="hex" (input)="valueChange.emit($any($event.target).value)" />
 			</label>
-			<input class="pg-color-text" type="text" spellcheck="false" [value]="value ?? ''" [placeholder]="fallback"
-				(change)="commit($any($event.target).value)" />
-			<button type="button" class="pg-clear" [class.hidden]="!value" (click)="valueChange.emit(undefined)"
-				title="Use the theme color" aria-label="Use the theme color">×</button>
+			<input
+				class="pg-color-text"
+				type="text"
+				spellcheck="false"
+				[value]="value ?? ''"
+				[placeholder]="fallback"
+				(change)="commit($any($event.target).value)"
+			/>
+			<button
+				type="button"
+				class="pg-clear"
+				[class.hidden]="!value"
+				(click)="valueChange.emit(undefined)"
+				title="Use the theme color"
+				aria-label="Use the theme color"
+			>
+				×
+			</button>
 		</div>
-	`
+	`,
 })
 export class PgColor {
 	@Input({ required: true }) label!: string;

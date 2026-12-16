@@ -5,9 +5,23 @@ import { ClockConfigService } from '../../services/clock-config.service';
 import { CodeBlock } from '../../shared/code-block';
 import { configToSource } from '../../shared/highlight';
 
-interface ShowcaseItem { title: string; key: string; }
-interface ShowcaseSection { id: string; title: string; lead: string; items: ShowcaseItem[]; }
-interface ShowcaseCard { title: string; key: string; style: string; config: AnalogClockConfig; preview: AnalogClockConfig; }
+interface ShowcaseItem {
+	title: string;
+	key: string;
+}
+interface ShowcaseSection {
+	id: string;
+	title: string;
+	lead: string;
+	items: ShowcaseItem[];
+}
+interface ShowcaseCard {
+	title: string;
+	key: string;
+	style: string;
+	config: AnalogClockConfig;
+	preview: AnalogClockConfig;
+}
 
 const VINTAGE_CSS = `
 /* styles.scss: serif numerals used by customClass 'clock-vintage' */
@@ -21,7 +35,7 @@ const VINTAGE_CSS = `
 	standalone: true,
 	imports: [AnalogClockComponent, CodeBlock],
 	templateUrl: './showcases.html',
-	styleUrl: './showcases.scss'
+	styleUrl: './showcases.scss',
 })
 export class Showcases {
 	private readonly clockService = inject(ClockConfigService);
@@ -49,8 +63,8 @@ export class Showcases {
 				{ title: 'Railway', key: 'vintageRailway' },
 				{ title: 'Emerald', key: 'classicEmerald' },
 				{ title: 'Navy Dress', key: 'classicNavyDress' },
-				{ title: 'Aviator', key: 'handsArrow' }
-			]
+				{ title: 'Aviator', key: 'handsArrow' },
+			],
 		},
 		{
 			id: 'modern',
@@ -72,8 +86,8 @@ export class Showcases {
 				{ title: 'Matrix', key: 'modernMatrix' },
 				{ title: 'Miami Neon', key: 'nmMiami' },
 				{ title: 'Ember', key: 'customTheme' },
-				{ title: 'Ink', key: 'modernInk' }
-			]
+				{ title: 'Ink', key: 'modernInk' },
+			],
 		},
 		{
 			id: 'themes',
@@ -82,8 +96,8 @@ export class Showcases {
 			items: [
 				{ title: 'Light', key: 'lightTheme' },
 				{ title: 'Dark', key: 'darkTheme' },
-				{ title: 'Custom', key: 'handsArc' }
-			]
+				{ title: 'Custom', key: 'handsArc' },
+			],
 		},
 		{
 			id: 'world',
@@ -93,15 +107,15 @@ export class Showcases {
 				{ title: 'New York', key: 'timezoneNewYork' },
 				{ title: 'Sydney', key: 'timezoneSydney' },
 				{ title: 'Paris', key: 'timezoneParis' },
-				{ title: 'Cairo', key: 'timezoneCairo' }
-			]
-		}
+				{ title: 'Cairo', key: 'timezoneCairo' },
+			],
+		},
 	];
 
 	readonly filters = [
 		{ id: 'all', label: 'All' },
 		...this.sections.map(({ id, title }) => ({ id, label: title })),
-		{ id: 'custom-time', label: 'Custom time' }
+		{ id: 'custom-time', label: 'Custom time' },
 	];
 	readonly filter = signal('all');
 
@@ -127,10 +141,13 @@ export class Showcases {
 		});
 	}
 
-	private readonly allSections = this.sections.map(section => ({ ...section, cards: section.items.map(item => this.toCard(item)) }));
+	private readonly allSections = this.sections.map((section) => ({
+		...section,
+		cards: section.items.map((item) => this.toCard(item)),
+	}));
 	readonly visibleSections = computed(() => {
 		const filter = this.filter();
-		return this.allSections.filter(section => filter === 'all' || filter === section.id);
+		return this.allSections.filter((section) => filter === 'all' || filter === section.id);
 	});
 	readonly showCustomTime = computed(() => this.filter() === 'all' || this.filter() === 'custom-time');
 	readonly total = this.sections.reduce((sum, section) => sum + section.items.length, 0);
@@ -139,7 +156,7 @@ export class Showcases {
 	readonly open = signal<ShowcaseCard | null>(null);
 	readonly openPreview = computed<AnalogClockConfig | null>(() => {
 		const card = this.open();
-		return card ? { ...card.config, size: 220 } : null;
+		return card ? { ...card.config, size: 220, responsive: true } : null;
 	});
 	readonly openCode = computed(() => {
 		const card = this.open();
@@ -157,12 +174,14 @@ export class Showcases {
 		const text = `${String(Math.floor(seconds / 60) % 60).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 		return {
 			size: 200,
+			responsive: true,
+			ariaLabel: `Stopwatch: ${text}`,
 			theme: 'custom',
 			hands: {
 				hour: { show: false },
 				minute: { show: false },
 				second: { show: true, length: 0.86, width: 2 },
-				smooth: false
+				smooth: false,
 			},
 			display: { markers: 'lines', hourMarkerWidth: 2, minuteMarkerWidth: 1, showInnerRing: true },
 			customColors: {
@@ -171,9 +190,9 @@ export class Showcases {
 				markers: { hour: '#18181b', minute: 'rgba(24,24,27,0.25)' },
 				center: { dot: '#7c3aed' },
 				innerRing: 'rgba(24,24,27,0.08)',
-				label: '#18181b'
+				label: '#18181b',
 			},
-			label: { text, position: 'bottom' }
+			label: { text, position: 'bottom' },
 		};
 	});
 	readonly stopwatchCode = `
@@ -191,13 +210,13 @@ timer = setInterval(() => {
 
 	constructor() {
 		const timer = setInterval(() => {
-			if (this.running()) this.elapsed.update(value => value + 1);
+			if (this.running()) this.elapsed.update((value) => value + 1);
 		}, 1000);
 		inject(DestroyRef).onDestroy(() => clearInterval(timer));
 	}
 
 	toggleStopwatch(): void {
-		this.running.update(value => !value);
+		this.running.update((value) => !value);
 	}
 
 	resetStopwatch(): void {
@@ -213,13 +232,19 @@ timer = setInterval(() => {
 		this.open.set(null);
 	}
 
-	customize(key: string): void {
-		this.clockService.setEditingKey(key);
+	customize(key: string, title?: string): void {
+		this.clockService.setEditingKey(key, title);
 		this.router.navigate(['/playground']);
 	}
 
 	private toCard({ title, key }: ShowcaseItem): ShowcaseCard {
 		const config = this.clockService.getPreset(key) ?? this.clockService.presets.lightTheme;
-		return { title, key, style: config.hands?.style ?? 'classic', config, preview: { ...config, size: 176 } };
+		return {
+			title,
+			key,
+			style: config.hands?.style ?? 'classic',
+			config,
+			preview: { ...config, size: 176, responsive: true },
+		};
 	}
 }

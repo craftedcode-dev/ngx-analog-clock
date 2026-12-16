@@ -5,14 +5,14 @@
 const TOKEN = new RegExp(
 	[
 		'(\\/\\/[^\\n]*|<!--[\\s\\S]*?-->)', // 1 comment
-		"('(?:[^'\\\\\\n]|\\\\.)*'|\"(?:[^\"\\\\\\n]|\\\\.)*\"|`[^`]*`)", // 2 string
+		'(\'(?:[^\'\\\\\\n]|\\\\.)*\'|"(?:[^"\\\\\\n]|\\\\.)*"|`[^`]*`)', // 2 string
 		'(<\\/?[a-zA-Z][\\w-]*|\\/?>)', // 3 tag
 		'(\\[[\\w.]+\\]|\\([\\w.]+\\))(?==)', // 4 angular binding
 		'\\b(import|from|export|const|let|class|readonly|interface|type|new|return|true|false|null|undefined|npm|install)\\b', // 5 keyword
 		'\\b(\\d+(?:\\.\\d+)?)\\b', // 6 number
-		'\\b([a-zA-Z_]\\w*)(?=\\s*:)' // 7 property
+		'\\b([a-zA-Z_]\\w*)(?=\\s*:)', // 7 property
 	].join('|'),
-	'g'
+	'g',
 );
 
 const CLASSES = ['', 't-c', 't-s', 't-t', 't-a', 't-k', 't-n', 't-p'];

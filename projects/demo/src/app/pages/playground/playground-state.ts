@@ -1,4 +1,4 @@
-import { AnalogClockConfig, ClockTheme, HandStyle } from 'ngx-analog-clock';
+import { AnalogClockConfig, ClockTheme, HandStyle, SecondHandMotion } from 'ngx-analog-clock';
 import { configToSource } from '../../shared/highlight';
 
 /**
@@ -11,7 +11,9 @@ type Json = Record<string, unknown>;
 // ---------- Paths ----------
 
 export function getPath(config: AnalogClockConfig, path: string): unknown {
-	return path.split('.').reduce<unknown>((node, key) => (node && typeof node === 'object' ? (node as Json)[key] : undefined), config);
+	return path
+		.split('.')
+		.reduce<unknown>((node, key) => (node && typeof node === 'object' ? (node as Json)[key] : undefined), config);
 }
 
 /**
@@ -36,8 +38,11 @@ export const DEFAULTS: Record<string, unknown> = {
 	size: 200,
 	theme: 'light',
 	timezone: 'local',
+	responsive: false,
 	'hands.style': 'classic',
 	'hands.smooth': true,
+	// '' = not set: the second hand follows hands.smooth
+	'hands.secondMotion': '',
 	'hands.hour.show': true,
 	'hands.hour.length': 0.55,
 	'hands.hour.width': 6,
@@ -60,7 +65,7 @@ export const DEFAULTS: Record<string, unknown> = {
 	'digitalDisplay.format': '24h',
 	'digitalDisplay.showSeconds': true,
 	'digitalDisplay.showDate': false,
-	'label.position': 'top'
+	'label.position': 'top',
 };
 
 /** Keys whose library default depends on the clock size: never dropped from the code */
@@ -75,8 +80,9 @@ export function setValue(config: AnalogClockConfig, path: string, value: unknown
 /** Drops every value that equals the library default, e.g. after loading a design */
 export function normalize(config: AnalogClockConfig): AnalogClockConfig {
 	return Object.keys(DEFAULTS).reduce(
-		(next, path) => (!SIZE_DEPENDENT.has(path) && getPath(next, path) === DEFAULTS[path] ? setPath(next, path, undefined) : next),
-		config
+		(next, path) =>
+			!SIZE_DEPENDENT.has(path) && getPath(next, path) === DEFAULTS[path] ? setPath(next, path, undefined) : next,
+		config,
 	);
 }
 
@@ -87,36 +93,76 @@ export function valueOf<T>(config: AnalogClockConfig, path: string): T {
 // ---------- Theme colors (mirrors the library SCSS fallbacks) ----------
 
 export type ColorKey =
-	| 'background' | 'border' | 'innerRing' | 'label' | 'digital'
-	| 'hands.hour' | 'hands.minute' | 'hands.second' | 'hands.lume'
-	| 'markers.hour' | 'markers.minute' | 'markers.numbers'
-	| 'center.dot' | 'center.ring';
+	| 'background'
+	| 'border'
+	| 'innerRing'
+	| 'label'
+	| 'digital'
+	| 'hands.hour'
+	| 'hands.minute'
+	| 'hands.second'
+	| 'hands.lume'
+	| 'markers.hour'
+	| 'markers.minute'
+	| 'markers.numbers'
+	| 'center.dot'
+	| 'center.ring';
 
 const THEME_COLORS: Record<ClockTheme, Record<ColorKey, string>> = {
 	light: {
-		background: '#ffffff', border: '#e8eaed', innerRing: '#f1f3f4', label: '#4a4a4a', digital: '#3c4043',
-		'hands.hour': '#4a4a4a', 'hands.minute': '#5a5a5a', 'hands.second': '#ff6b6b', 'hands.lume': '#f3efd6',
-		'markers.hour': '#020000', 'markers.minute': 'rgba(92, 92, 92, 0.3)', 'markers.numbers': '#1f1f1f',
-		'center.dot': '#ff6b6b', 'center.ring': '#ff6b6b'
+		background: '#ffffff',
+		border: '#e8eaed',
+		innerRing: '#f1f3f4',
+		label: '#4a4a4a',
+		digital: '#3c4043',
+		'hands.hour': '#4a4a4a',
+		'hands.minute': '#5a5a5a',
+		'hands.second': '#ff6b6b',
+		'hands.lume': '#f3efd6',
+		'markers.hour': '#020000',
+		'markers.minute': 'rgba(92, 92, 92, 0.3)',
+		'markers.numbers': '#1f1f1f',
+		'center.dot': '#ff6b6b',
+		'center.ring': '#ff6b6b',
 	},
 	dark: {
-		background: '#222222', border: '#3c4043', innerRing: '#5f6368', label: '#b0b0b0', digital: '#e8eaed',
-		'hands.hour': '#e0e0e0', 'hands.minute': '#e0e0e0', 'hands.second': '#4da6ff', 'hands.lume': '#b9f5a4',
-		'markers.hour': '#ffffff', 'markers.minute': '#ffffff', 'markers.numbers': '#f5f5f5',
-		'center.dot': '#4da6ff', 'center.ring': '#4da6ff'
+		background: '#222222',
+		border: '#3c4043',
+		innerRing: '#5f6368',
+		label: '#b0b0b0',
+		digital: '#e8eaed',
+		'hands.hour': '#e0e0e0',
+		'hands.minute': '#e0e0e0',
+		'hands.second': '#4da6ff',
+		'hands.lume': '#b9f5a4',
+		'markers.hour': '#ffffff',
+		'markers.minute': '#ffffff',
+		'markers.numbers': '#f5f5f5',
+		'center.dot': '#4da6ff',
+		'center.ring': '#4da6ff',
 	},
 	custom: {
-		background: '#ffffff', border: '#e8eaed', innerRing: '#f1f3f4', label: '#5f6368', digital: '#3c4043',
-		'hands.hour': '#202124', 'hands.minute': '#5f6368', 'hands.second': '#d93025', 'hands.lume': '#f3efd6',
-		'markers.hour': '#5f6368', 'markers.minute': '#5f6368', 'markers.numbers': '#3c4043',
-		'center.dot': '#d93025', 'center.ring': '#d93025'
-	}
+		background: '#ffffff',
+		border: '#e8eaed',
+		innerRing: '#f1f3f4',
+		label: '#5f6368',
+		digital: '#3c4043',
+		'hands.hour': '#202124',
+		'hands.minute': '#5f6368',
+		'hands.second': '#d93025',
+		'hands.lume': '#f3efd6',
+		'markers.hour': '#5f6368',
+		'markers.minute': '#5f6368',
+		'markers.numbers': '#3c4043',
+		'center.dot': '#d93025',
+		'center.ring': '#d93025',
+	},
 };
 
 const NEON_HANDS: Record<ClockTheme, [string, string, string]> = {
 	light: ['#ff1f6b', '#00b4d8', '#ff8a00'],
 	dark: ['#ff2a6d', '#05d9e8', '#f9f871'],
-	custom: ['#ff1f6b', '#00b4d8', '#ff8a00']
+	custom: ['#ff1f6b', '#00b4d8', '#ff8a00'],
 };
 
 /** Config path of a color key */
@@ -147,14 +193,17 @@ export function parseColor(value: string): Rgba | null {
 	const hex = /^#([0-9a-f]{3,8})$/.exec(v);
 	if (hex) {
 		let h = hex[1];
-		if (h.length === 3 || h.length === 4) h = [...h].map(c => c + c).join('');
+		if (h.length === 3 || h.length === 4) h = [...h].map((c) => c + c).join('');
 		if (h.length !== 6 && h.length !== 8) return null;
 		const n = (i: number) => parseInt(h.slice(i, i + 2), 16);
 		return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1];
 	}
 	const rgb = /^rgba?\(([^)]+)\)$/.exec(v);
 	if (rgb) {
-		const parts = rgb[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+		const parts = rgb[1]
+			.split(/[\s,/]+/)
+			.filter(Boolean)
+			.map(Number);
 		if (parts.length < 3 || parts.some(isNaN)) return null;
 		return [parts[0], parts[1], parts[2], parts[3] ?? 1];
 	}
@@ -167,7 +216,13 @@ export function parseColor(value: string): Rgba | null {
 export function toHex(value: string): string {
 	const rgba = parseColor(value);
 	if (!rgba) return '#000000';
-	return '#' + rgba.slice(0, 3).map(n => Math.round(n).toString(16).padStart(2, '0')).join('');
+	return (
+		'#' +
+		rgba
+			.slice(0, 3)
+			.map((n) => Math.round(n).toString(16).padStart(2, '0'))
+			.join('')
+	);
 }
 
 function luminance([r, g, b]: Rgba): number {
@@ -180,7 +235,7 @@ function luminance([r, g, b]: Rgba): number {
 
 function blend(top: Rgba, bottom: Rgba): Rgba {
 	const a = top[3];
-	return [0, 1, 2].map(i => top[i] * a + bottom[i] * (1 - a)).concat(1) as Rgba;
+	return [0, 1, 2].map((i) => top[i] * a + bottom[i] * (1 - a)).concat(1) as Rgba;
 }
 
 export function contrast(foreground: string, background: string): number | null {
@@ -201,7 +256,7 @@ export function dialColor(config: AnalogClockConfig): string {
 		if (start && end) {
 			// radial: most of the visible dial is closer to the edge color
 			const t = gradient.type === 'radial' ? 0.65 : 0.5;
-			const mix = [0, 1, 2].map(i => Math.round(start[i] * (1 - t) + end[i] * t));
+			const mix = [0, 1, 2].map((i) => Math.round(start[i] * (1 - t) + end[i] * t));
 			return `rgb(${mix.join(',')})`;
 		}
 	}
@@ -210,7 +265,10 @@ export function dialColor(config: AnalogClockConfig): string {
 
 // ---------- Design check ----------
 
-export interface DesignNote { level: 'warn' | 'tip'; text: string; }
+export interface DesignNote {
+	level: 'warn' | 'tip';
+	text: string;
+}
 
 const NUMERAL_MARKERS = ['numbers', 'lines-numbers', 'dots-numbers'];
 
@@ -225,20 +283,37 @@ export function designCheck(config: AnalogClockConfig): DesignNote[] {
 	const size = v<number>('size');
 
 	if (numerals && minuteShown && v<number>('hands.minute.length') > 0.72) {
-		notes.push({ level: 'warn', text: `The minute hand (${v<number>('hands.minute.length')}) may run into the numerals. Keep it at 0.72 or less.` });
+		notes.push({
+			level: 'warn',
+			text: `The minute hand (${v<number>('hands.minute.length')}) may run into the numerals. Keep it at 0.72 or less.`,
+		});
 	}
 	if (hourShown && minuteShown && v<number>('hands.hour.length') >= v<number>('hands.minute.length')) {
-		notes.push({ level: 'warn', text: 'The hour hand is as long as the minute hand. Make it shorter so the time reads at a glance.' });
+		notes.push({
+			level: 'warn',
+			text: 'The hour hand is as long as the minute hand. Make it shorter so the time reads at a glance.',
+		});
 	}
-	if (style !== 'arc' && hourShown && v<boolean>('hands.second.show') && v<number>('hands.second.width') > v<number>('hands.hour.width')) {
-		notes.push({ level: 'warn', text: 'The second hand is heavier than the hour hand. Keep it thin, it is the accent.' });
+	if (
+		style !== 'arc' &&
+		hourShown &&
+		v<boolean>('hands.second.show') &&
+		v<number>('hands.second.width') > v<number>('hands.hour.width')
+	) {
+		notes.push({
+			level: 'warn',
+			text: 'The second hand is heavier than the hour hand. Keep it thin, it is the accent.',
+		});
 	}
 
 	const dial = dialColor(config);
 	if (hourShown && style !== 'neon') {
 		const ratio = contrast(effectiveColor(config, 'hands.hour'), dial);
 		if (ratio !== null && ratio < 3) {
-			notes.push({ level: 'warn', text: `Low contrast between the hour hand and the dial (${ratio.toFixed(1)}:1). Aim for 3:1 or more.` });
+			notes.push({
+				level: 'warn',
+				text: `Low contrast between the hour hand and the dial (${ratio.toFixed(1)}:1). Aim for 3:1 or more.`,
+			});
 		}
 	}
 	if (numerals) {
@@ -249,7 +324,10 @@ export function designCheck(config: AnalogClockConfig): DesignNote[] {
 	}
 
 	if (size < 150 && (numerals || (markers !== 'none' && v<number>('display.minuteMarkerWidth') > 0))) {
-		notes.push({ level: 'tip', text: "Below 150 px, use 'dots' or 'none' and hide minute markers (minuteMarkerWidth: 0)." });
+		notes.push({
+			level: 'tip',
+			text: "Below 150 px, use 'dots' or 'none' and hide minute markers (minuteMarkerWidth: 0).",
+		});
 	}
 	if (numerals && (style === 'neon' || style === 'arc')) {
 		notes.push({ level: 'tip', text: `The ${style} style reads best without numerals. Try 'dots' or 'none'.` });
@@ -257,15 +335,28 @@ export function designCheck(config: AnalogClockConfig): DesignNote[] {
 	if (config.customColors?.background && config.customColors.backgroundGradient) {
 		notes.push({ level: 'tip', text: 'backgroundGradient wins over background, so the solid color is unused.' });
 	}
-	if (config.customColors && valueOf<ClockTheme>(config, 'theme') !== 'custom' && (config.customColors.background || config.customColors.backgroundGradient)) {
-		notes.push({ level: 'tip', text: "With your own background, set theme: 'custom' so no theme color is left behind." });
+	if (
+		config.customColors &&
+		valueOf<ClockTheme>(config, 'theme') !== 'custom' &&
+		(config.customColors.background || config.customColors.backgroundGradient)
+	) {
+		notes.push({
+			level: 'tip',
+			text: "With your own background, set theme: 'custom' so no theme color is left behind.",
+		});
 	}
 	if (config.digitalDisplay && !config.digitalDisplay.color && valueOf<ClockTheme>(config, 'theme') === 'dark') {
-		notes.push({ level: 'tip', text: 'The digital time sits under the dial, on your page. In the dark theme it is light grey, so on a light page set digitalDisplay.color.' });
+		notes.push({
+			level: 'tip',
+			text: 'The digital time sits under the dial, on your page. In the dark theme it is light grey, so on a light page set digitalDisplay.color.',
+		});
 	}
 	const timezone = config.timezone;
 	if (timezone && timezone !== 'local' && !isValidTimezone(timezone)) {
-		notes.push({ level: 'warn', text: `'${timezone}' is not a valid IANA timezone. The clock falls back to local time.` });
+		notes.push({
+			level: 'warn',
+			text: `'${timezone}' is not a valid IANA timezone. The clock falls back to local time.`,
+		});
 	}
 	return notes;
 }
@@ -321,17 +412,25 @@ export function encodeConfig(config: AnalogClockConfig): string {
 export function decodeConfig(value: string): AnalogClockConfig | null {
 	try {
 		const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
-		const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+		const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 		const parsed = JSON.parse(new TextDecoder().decode(bytes));
-		return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as AnalogClockConfig : null;
+		return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as AnalogClockConfig) : null;
 	} catch {
 		return null;
 	}
 }
 
 const DISPLAY_KEYS = [
-	'markers', 'numberStyle', 'numberSize', 'numberWeight', 'hourMarkerWidth', 'minuteMarkerWidth',
-	'showBorder', 'borderWidth', 'showInnerRing', 'showCenterRing'
+	'markers',
+	'numberStyle',
+	'numberSize',
+	'numberWeight',
+	'hourMarkerWidth',
+	'minuteMarkerWidth',
+	'showBorder',
+	'borderWidth',
+	'showInnerRing',
+	'showCenterRing',
 ];
 
 /**
@@ -342,19 +441,20 @@ export function expandForPreview(config: AnalogClockConfig): AnalogClockConfig {
 	const hand = (key: 'hour' | 'minute' | 'second') => ({
 		show: valueOf<boolean>(config, `hands.${key}.show`),
 		length: valueOf<number>(config, `hands.${key}.length`),
-		width: valueOf<number>(config, `hands.${key}.width`)
+		width: valueOf<number>(config, `hands.${key}.width`),
 	});
 	return {
 		...config,
 		hands: {
 			style: valueOf<HandStyle>(config, 'hands.style'),
 			smooth: valueOf<boolean>(config, 'hands.smooth'),
+			secondMotion: getPath(config, 'hands.secondMotion') as SecondHandMotion | undefined,
 			hour: hand('hour'),
 			minute: hand('minute'),
-			second: hand('second')
+			second: hand('second'),
 		},
 		// explicit undefined keys override the merged previous value, so size-based defaults come back
-		display: Object.fromEntries(DISPLAY_KEYS.map(key => [key, getPath(config, `display.${key}`)])),
-		customColors: config.customColors ?? {}
+		display: Object.fromEntries(DISPLAY_KEYS.map((key) => [key, getPath(config, `display.${key}`)])),
+		customColors: config.customColors ?? {},
 	};
 }

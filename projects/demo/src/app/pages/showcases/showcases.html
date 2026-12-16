@@ -3,8 +3,8 @@
 		<span class="eyebrow">Showcases</span>
 		<h1>{{ total }} clocks, ready to copy.</h1>
 		<p class="section-lead">
-			Every clock below is a plain config object. Open its code and paste it into your app,
-			or customize it in the playground.
+			Every clock below is a plain config object. Open its code and paste it into your app, or customize it in the
+			playground.
 		</p>
 	</div>
 </header>
@@ -12,7 +12,15 @@
 <nav class="sc-filters" aria-label="Filter showcases">
 	<div class="container chips">
 		@for (item of filters; track item.id) {
-			<button #chip type="button" class="chip" [class.active]="filter() === item.id" (click)="selectFilter(item.id, chip)">{{ item.label }}</button>
+			<button
+				#chip
+				type="button"
+				class="chip"
+				[class.active]="filter() === item.id"
+				(click)="selectFilter(item.id, chip)"
+			>
+				{{ item.label }}
+			</button>
 		}
 	</div>
 </nav>
@@ -21,14 +29,21 @@
 	@for (section of visibleSections(); track section.id) {
 		<section class="sc-section">
 			<div class="sc-head">
-				<h2>{{ section.title }} <span>{{ section.cards.length }}</span></h2>
+				<h2>
+					{{ section.title }} <span>{{ section.cards.length }}</span>
+				</h2>
 				<p>{{ section.lead }}</p>
 			</div>
 
 			<div class="sc-grid">
 				@for (card of section.cards; track card.key) {
 					<article class="sc-card">
-						<button type="button" class="sc-stage" (click)="showCode(card)" [attr.aria-label]="'Show code for ' + card.title">
+						<button
+							type="button"
+							class="sc-stage"
+							(click)="showCode(card)"
+							[attr.aria-label]="'Show code for ' + card.title"
+						>
 							<ngx-analog-clock [config]="card.preview" />
 						</button>
 						<div class="sc-meta">
@@ -37,8 +52,16 @@
 								<span>{{ card.style }}</span>
 							</div>
 							<div class="sc-actions">
-								<button type="button" class="btn btn-sm icon" (click)="showCode(card)" title="Show code" aria-label="Show code">&lt;/&gt;</button>
-								<button type="button" class="btn btn-sm" (click)="customize(card.key)">Customize</button>
+								<button
+									type="button"
+									class="btn btn-sm icon"
+									(click)="showCode(card)"
+									title="Show code"
+									aria-label="Show code"
+								>
+									&lt;/&gt;
+								</button>
+								<button type="button" class="btn btn-sm" (click)="customize(card.key, card.title)">Customize</button>
 							</div>
 						</div>
 					</article>
@@ -51,14 +74,19 @@
 		<section class="sc-section">
 			<div class="sc-head">
 				<h2>Custom time</h2>
-				<p>Pass <code class="inline">time</code> and the clock shows that moment instead of the current time. Good for stopwatches, timers and replays.</p>
+				<p>
+					Pass <code class="inline">time</code> and the clock shows that moment instead of the current time. Good for
+					stopwatches, timers and replays.
+				</p>
 			</div>
 
 			<div class="sc-live">
 				<div class="sc-live-clock">
 					<ngx-analog-clock [time]="stopwatchTime()" [config]="stopwatchConfig()" />
 					<div class="sc-live-actions">
-						<button type="button" class="btn btn-sm btn-primary" (click)="toggleStopwatch()">{{ running() ? 'Pause' : 'Start' }}</button>
+						<button type="button" class="btn btn-sm btn-primary" (click)="toggleStopwatch()">
+							{{ running() ? 'Pause' : 'Start' }}
+						</button>
 						<button type="button" class="btn btn-sm" (click)="resetStopwatch()">Reset</button>
 					</div>
 				</div>
@@ -69,8 +97,10 @@
 </div>
 
 @if (open(); as card) {
-	<div class="sc-overlay" (click)="closeCode()">
-		<div class="sc-dialog" role="dialog" aria-modal="true" [attr.aria-label]="card.title + ' code'" (click)="$event.stopPropagation()">
+	<!-- Clicking the backdrop is a pointer shortcut; the keyboard closes the dialog with Escape or the close button -->
+	<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+	<div class="sc-overlay" (click)="$event.target === $event.currentTarget && closeCode()">
+		<div class="sc-dialog" role="dialog" aria-modal="true" [attr.aria-label]="card.title + ' code'">
 			<div class="sc-dialog-head">
 				<div>
 					<h3>{{ card.title }}</h3>
@@ -84,7 +114,9 @@
 			</div>
 			<div class="sc-dialog-foot">
 				<span>Paste it into your component and bind it with <code class="inline">[config]="clock"</code>.</span>
-				<button type="button" class="btn btn-sm btn-primary" (click)="customize(card.key)">Customize in playground</button>
+				<button type="button" class="btn btn-sm btn-primary" (click)="customize(card.key, card.title)">
+					Customize in playground
+				</button>
 			</div>
 		</div>
 	</div>
